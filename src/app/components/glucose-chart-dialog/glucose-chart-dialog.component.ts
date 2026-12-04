@@ -12,6 +12,7 @@ import { BloodGlucoseMeasurement, DailyRecord, InsulinAdministration, Meal, Medi
 import { GlucoseRiskZonesComponent } from '../glucose-risk-zones/glucose-risk-zones.component';
 import { createGlucoseRiskZones } from '../glucose-risk-zones/glucose-risk-zones';
 import { destroyAfterDialogClose } from '../glucose-risk-zones/destroy-after-dialog-close';
+import { downloadDailyChartPdf } from './daily-chart-pdf';
 
 Chart.register(LineController, LineElement, LinearScale, PointElement, Tooltip);
 
@@ -37,9 +38,12 @@ export class GlucoseChartDialogComponent implements OnDestroy {
   protected minimum = '';
   protected maximum = '';
   protected average = '';
+  protected pdfError = '';
+  protected pdfLoading = false;
 
   open(date: string, records: DailyRecord[]): void {
     this.destroyChart();
+    this.pdfError = '';
     this.date = date;
     const dailyRecords = records.filter((record) => record.date === date);
     this.measurements = dailyRecords
@@ -69,6 +73,30 @@ export class GlucoseChartDialogComponent implements OnDestroy {
 
   protected close(): void {
     this.dialog().nativeElement.close();
+  }
+
+  protected async exportPdf(): Promise<void> {
+    if (this.pdfLoading) return;
+    this.pdfLoading = true;
+    this.pdfError = '';
+    try {
+      this.chart?.update('none');
+      const chartImage = this.chart ? this.canvas().nativeElement.toDataURL('image/png') : null;
+      await downloadDailyChartPdf({
+        date: this.date,
+        chartImage,
+        measurements: [...this.measurements],
+        insulinAdministrations: [...this.insulinAdministrations],
+        meals: [...this.meals],
+        medicines: [...this.medicines],
+      });
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      this.pdfError = `A PDF exportálása nem sikerült: ${detail}`;
+    } finally {
+      this.pdfLoading = false;
+      this.changeDetector.markForCheck();
+    }
   }
 
   protected destroyChart(): void {

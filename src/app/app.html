@@ -16,6 +16,9 @@
         <button type="button" class="icon-button" aria-label="Alaphelyzet" title="Alaphelyzet" (click)="dateFrom.set(''); dateTo.set('')">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></svg>
         </button>
+        <button type="button" class="icon-button" aria-label="Report készítése" title="Report készítése" [disabled]="invalidDateRange() || !filteredRecords().length" (click)="reportDialog.open(filteredRecords(), dateFrom(), dateTo())">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h9l5 5v13H5z" /><path d="M14 3v5h5M8 12h8M8 16h8" /></svg>
+        </button>
         <button type="button" class="icon-button" aria-label="Vércukorszint összehasonlítása" title="Vércukorszint összehasonlítása" [disabled]="invalidDateRange() || !filteredRecords().length" (click)="compareDialog.open(filteredRecords(), dateFrom(), dateTo())">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18" /><path d="m6 15 4-5 4 3 6-7" /><path d="m6 18 4-3 4 3 6-4" /></svg>
         </button>
@@ -43,6 +46,7 @@
     </div>
   </dialog>
   <app-create-data-dialog #createDialog (created)="addRecord($event)" />
+  <app-report-dialog #reportDialog />
   <app-glucose-compare-dialog #compareDialog />
   <app-time-in-range-dialog #tirDialog />
   @if (loading()) {

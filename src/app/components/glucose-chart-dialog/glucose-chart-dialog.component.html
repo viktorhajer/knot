@@ -1,8 +1,16 @@
 <dialog #dialog aria-labelledby="glucose-chart-title" (close)="onDialogClose()">
   <div class="dialog-header">
-    <h2 id="glucose-chart-title">Vércukorszint alakulása: {{ date }}</h2>
+    <div class="title-actions">
+      <h2 id="glucose-chart-title">Vércukorszint alakulása: {{ date }}</h2>
+      <button class="pdf-button" type="button" aria-label="PDF letöltése" title="PDF letöltése" [disabled]="pdfLoading" (click)="exportPdf()">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h9l5 5v13H5z" /><path d="M14 3v5h5M8 12h8M8 16h8" /></svg>
+      </button>
+    </div>
     <button class="close-icon" type="button" aria-label="Bezárás" (click)="close()">&#215;</button>
   </div>
+  @if (pdfError) {
+    <p class="pdf-error" role="alert">{{ pdfError }}</p>
+  }
   @if (measurements.length || insulinAdministrations.length || medicines.length || meals.length) {
     <div class="chart-legend" aria-label="Diagram jelmagyarázat">
       <span><i class="legend-glucose" aria-hidden="true"></i>Vércukorszint</span>

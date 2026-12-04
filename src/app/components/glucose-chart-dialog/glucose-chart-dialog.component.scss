@@ -23,6 +23,36 @@ h2 {
   margin: 0;
 }
 
+.title-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.pdf-button {
+  align-items: center;
+  background: transparent;
+  box-shadow: none;
+  color: #000;
+  display: inline-flex;
+  padding: 0.35rem;
+}
+
+.pdf-button svg {
+  height: 1.1rem;
+  width: 1.1rem;
+}
+
+.pdf-button:disabled {
+  cursor: wait;
+  opacity: 0.5;
+}
+
+.pdf-error {
+  color: var(--color-error);
+}
+
 .chart-legend {
   display: flex;
   flex-wrap: wrap;

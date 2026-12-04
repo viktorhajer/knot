@@ -13,7 +13,7 @@
         @for (column of measurementColumns; track column.title; let columnIndex = $index) {
           <th scope="col"><button type="button" class="header-button" [disabled]="!records().length" [attr.aria-label]="'Vércukorszint alakulása: ' + column.title" (click)="trendDialog.open(columnIndex, records())">{{ column.title }}</button></th>
         }
-        <th scope="col" [hidden]="compactView()">Történet</th>
+        <th scope="col" [hidden]="compactView()">Napló</th>
       </tr>
     </thead>
     <tbody>
@@ -67,10 +67,10 @@
                 }
               </ul>
               @if (row.mealAndInsulinEntries.length > 2) {
-                <button type="button" class="history-toggle" [attr.aria-expanded]="expanded" [attr.aria-label]="(expanded ? 'Történet összecsukása: ' : 'További történet megjelenítése: ') + row.date" (click)="toggleHistory(row.record)">{{ expanded ? 'Összecsukás' : 'Továbbiak megjelenítése' }}</button>
+                <button type="button" class="history-toggle" [attr.aria-expanded]="expanded" [attr.aria-label]="(expanded ? 'Napló összecsukása: ' : 'További naplóbejegyzések megjelenítése: ') + row.date" (click)="toggleHistory(row.record)">{{ expanded ? 'Összecsukás' : 'Továbbiak megjelenítése' }}</button>
               }
             } @else {
-              <span class="empty-cell" aria-label="Nincs történet">–</span>
+              <span class="empty-cell" aria-label="Nincs naplóbejegyzés">–</span>
             }
           </td>
         </tr>

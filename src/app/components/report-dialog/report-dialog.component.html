@@ -1,0 +1,25 @@
+<dialog #dialog aria-labelledby="report-title">
+  <div class="dialog-header">
+    <h2 id="report-title">Report készítése</h2>
+    <button class="close-icon" type="button" aria-label="Bezárás" (click)="close()">&#215;</button>
+  </div>
+  <p>{{ dateFrom }} – {{ dateTo }}</p>
+  <fieldset>
+    <legend>Tartalom</legend>
+    <label><input type="checkbox" [ngModel]="includeComparisonChart()" (ngModelChange)="includeComparisonChart.set($event)" /> Összehasonlító diagram</label>
+    <label><input type="checkbox" [ngModel]="includeTimeInRangeChart()" (ngModelChange)="includeTimeInRangeChart.set($event)" /> Cél tartományban eltöltött idő diagram</label>
+    <label><input type="checkbox" [ngModel]="includeDetailedLog()" (ngModelChange)="includeDetailedLog.set($event)" /> Részletes napló</label>
+    <label><input type="checkbox" [ngModel]="includeAverages()" (ngModelChange)="includeAverages.set($event)" /> Átlagok</label>
+  </fieldset>
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+  <div class="dialog-actions">
+    <button type="button" [disabled]="loading()" (click)="download()">{{ loading() ? 'Generálás…' : 'Letöltés' }}</button>
+    <button type="button" [disabled]="loading()" (click)="close()">Bezárás</button>
+  </div>
+  <div class="render-canvas" aria-hidden="true">
+    <canvas #compareCanvas width="1200" height="520"></canvas>
+    <canvas #tirCanvas width="600" height="600"></canvas>
+  </div>
+</dialog>

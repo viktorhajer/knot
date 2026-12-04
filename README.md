@@ -43,6 +43,10 @@ when necessary to include events, even outside the selected day. If there are
 no measurements, the axis extends two hours beyond the first and last event.
 The chart displays the daily minimum, maximum, average and measurement count; multiple records
 for the same date are included.
+The paper icon in the daily chart downloads a PDF containing the chart,
+all glucose measurements and the full chronological history (including
+insulin, meals and medicines) for that date. Multiple records for the date
+are included, even when the history is collapsed in the table.
 Click a glucose column heading to see that column's measurements over the
 displayed dates. The chart uses the first and last displayed record dates,
 including days with no matching measurement; multiple measurements on a date
@@ -65,6 +69,14 @@ measurement; measurements below 3 are outside the chart and trigger a notice.
 If the highest measurement is at most 1 mmol/L, the upper bound is 3.1 to keep
 the axis valid.
 
+The report button (paper icon) opens **Report készítése** for the selected date
+range. The generated PDF always includes the simplified table view; the
+**Átlagok** checkbox (enabled by default) controls whether the average row is
+included. Optional sections are included in this order: comparison chart,
+table, TIR chart, then day-by-day **Napló**. The **Részletes napló** section
+contains glucose measurements too, colored consistently with the existing daily
+PDF output.
+
 The pie chart button opens **Cél tartományban eltöltött idő (Time in Range - TIR)**.
 It reports the percentage of glucose measurements in the filtered records
 within editable inclusive bounds (initially 3.9–7.8 mmol/L), including
@@ -81,7 +93,7 @@ Selecting bedtime sets the meal relation to "Kihagy" and disables it. For
 other meals, the relation can be "Előtte" or "Utána"; changing from bedtime
 to another meal selects "Előtte". Meals, medicines and insulin
 administrations are displayed together in chronological order in the
-"Történet" column; medicine descriptions are prefixed with "Gyógyszer: ".
+"Napló" column; medicine descriptions are prefixed with "Gyógyszer: ".
 The history column is 450 pixels wide. When a row has more than two history
 entries, it initially shows the first two; use **Továbbiak megjelenítése**
 and **Összecsukás** to expand or collapse that row.

@@ -6,10 +6,11 @@ import { DailyRecordCsvService } from './services/daily-record-csv.service';
 import { CreateDataDialogComponent } from './components/create-data-dialog/create-data-dialog.component';
 import { GlucoseCompareDialogComponent } from './components/glucose-compare-dialog/glucose-compare-dialog.component';
 import { TimeInRangeDialogComponent } from './components/time-in-range-dialog/time-in-range-dialog.component';
+import { ReportDialogComponent } from './components/report-dialog/report-dialog.component';
 
 @Component({
   selector: 'app-root',
-  imports: [DailyRecordTableComponent, CreateDataDialogComponent, GlucoseCompareDialogComponent, TimeInRangeDialogComponent],
+  imports: [DailyRecordTableComponent, CreateDataDialogComponent, GlucoseCompareDialogComponent, TimeInRangeDialogComponent, ReportDialogComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })

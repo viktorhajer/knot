@@ -1,0 +1,131 @@
+.main {
+  margin: 2rem auto;
+  max-width: 90rem;
+  padding: 0 1rem;
+  font-family: system-ui, sans-serif;
+  color: var(--color-text);
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  background: var(--color-page-header);
+  color: var(--color-page-header-text);
+  padding: 1em;
+  border-radius: 0.6rem 0.6rem 0 0;
+}
+
+.actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.date-filter {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.date-filter input {
+  border: 1px solid var(--color-input-border);
+  border-radius: 0.3rem;
+  font: inherit;
+  padding: 0.4rem;
+}
+
+button {
+  background: var(--color-button-background);
+  border: 0;
+  border-radius: 0.4rem;
+  box-shadow: 0 2px 5px var(--color-shadow);
+  color: var(--color-button-text);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  padding: 0.5rem 1rem;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+dialog {
+  border: 0;
+  border-radius: 0.6rem;
+  box-shadow: 0 2px 12px var(--color-shadow);
+  max-width: 24rem;
+  width: calc(100% - 3rem);
+  font-family: system-ui, sans-serif;
+}
+
+dialog::backdrop {
+  background: var(--color-dialog-backdrop);
+}
+
+dialog h2 {
+  margin: 0 0 1rem;
+}
+
+.dialog-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.error {
+  color: var(--color-error);
+  white-space: pre-line;
+}
+
+.empty-filter {
+  text-align: center;
+}
+
+.empty-state {
+  align-items: center;
+  display: flex;
+  justify-content: center;
+  min-height: calc(100vh - 5rem);
+  text-align: center;
+}
+
+.empty-state-content {
+  background: var(--color-empty-state-background);
+  border-radius: 0.8rem;
+  box-shadow: 0 2px 12px var(--color-table-shadow);
+  box-sizing: border-box;
+  max-width: 36rem;
+  padding: 2.5rem;
+  width: 100%;
+}
+
+.empty-state h1 {
+  color: var(--color-empty-state-heading);
+  font-size: 1.6rem;
+  margin: 0 0 0.75rem;
+}
+
+.empty-state p {
+  color: var(--color-text-muted);
+  line-height: 1.5;
+  margin: 0;
+}
+
+.empty-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  justify-content: center;
+  margin-top: 1.5rem;
+}

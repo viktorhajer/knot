@@ -1,0 +1,75 @@
+<div class="table-container">
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">Dátum</th>
+        @for (column of measurementColumns; track column.title; let columnIndex = $index) {
+          <th scope="col"><button type="button" class="header-button" [disabled]="!records().length" [attr.aria-label]="'Vércukorszint alakulása: ' + column.title" (click)="trendDialog.open(columnIndex, records())">{{ column.title }}</button></th>
+        }
+        <th scope="col">Történet</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (row of rows(); track $index) {
+        <tr>
+          <td class="date"><button type="button" class="date-button" [attr.aria-label]="'Vércukorszint alakulása: ' + row.date" (click)="chartDialog.open(row.date, records())">{{ row.date }} ({{ row.weekday }})</button></td>
+          @for (column of measurementColumns; track column.title; let columnIndex = $index) {
+            <td class="measurement-cell" [class.measurement-cell-high]="row.measurementCells[columnIndex].some(isDangerouslyHigh)">
+              @for (entry of row.measurementCells[columnIndex]; track $index) {
+                @let measurement = entry.measurement;
+                <button type="button" class="measurement" [attr.aria-label]="'Mérés szerkesztése: ' + row.date + ' ' + measurement.time + ', ' + measurement.glucoseLevel + ' mmol/L'" (click)="editDialog.open({ record: row.record, measurement: measurement, index: entry.index })">
+                  <span
+                    class="glucose"
+                    [class.glucose-abnormal]="isAbnormalGlucose(measurement.glucoseLevel)"
+                    [class.glucose-high]="isHighGlucose(measurement.glucoseLevel)"
+                    [class.glucose-green]="isGreenGlucose(measurement.glucoseLevel)"
+                  >@if (entry.previousLevel !== undefined) {
+                      @if (measurement.glucoseLevel > entry.previousLevel) {
+                        <span role="img" aria-label="Növekedett">↑</span>&ngsp;
+                      } @else if (measurement.glucoseLevel < entry.previousLevel) {
+                        <span role="img" aria-label="Csökkent">↓</span>&ngsp;
+                      }
+                    }{{ measurement.glucoseLevel }}</span>
+                  <span class="measurement-time">{{ measurement.time }}@if (measurement.mealRelation) {&ngsp;<span class="meal-relation" [class.meal-relation-ac]="measurement.mealRelation === 'AC'" [class.meal-relation-pc]="measurement.mealRelation === 'PC'">{{ measurement.mealRelation }}</span>}</span>
+                </button>
+              } @empty {
+                <span class="empty-cell" aria-label="Nincs mérés">–</span>
+              }
+            </td>
+          }
+          <td>
+            @if (row.mealAndInsulinEntries.length) {
+              <ul class="meals">
+                @for (entry of row.mealAndInsulinEntries; track $index) {
+                  <li>
+                    @if (entry.kind === 'insulin') {
+                      <button type="button" class="insulin" [attr.aria-label]="'Inzulin beadás törlése: ' + row.date + ' ' + entry.time" (click)="confirmInsulinDeletion({ record: row.record, administration: entry.administration, index: entry.index })">{{ entry.time }} Inzulin beadása</button>
+                    } @else if (entry.kind === 'meal') {
+                      <button type="button" class="meal" [attr.aria-label]="'Étkezés szerkesztése: ' + row.date + ' ' + entry.time + ' ' + entry.meal.description" (click)="editMealDialog.open({ record: row.record, meal: entry.meal, index: entry.index })">{{ entry.time }} {{ entry.meal.description }}</button>
+                    } @else {
+                      <button type="button" class="medicine" [attr.aria-label]="'Gyógyszer szerkesztése: ' + row.date + ' ' + entry.time + ' ' + entry.medicine.description" (click)="editMealDialog.open({ record: row.record, medicine: entry.medicine, index: entry.index })">{{ entry.time }} Gyógyszer: {{ entry.medicine.description }}</button>
+                    }
+                  </li>
+                }
+              </ul>
+            } @else {
+              <span class="empty-cell" aria-label="Nincs történet">–</span>
+            }
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>
+<app-edit-measurement-dialog #editDialog (changed)="measurementChanged.emit($event)" />
+<app-edit-meal-dialog #editMealDialog (changed)="mealChanged.emit($event)" (medicineChanged)="medicineChanged.emit($event)" />
+<app-glucose-chart-dialog #chartDialog />
+<app-measurement-trend-dialog #trendDialog />
+<dialog #insulinDialog aria-labelledby="insulin-delete-title" aria-describedby="insulin-delete-question">
+  <h2 id="insulin-delete-title">Törlés megerősítése</h2>
+  <p id="insulin-delete-question">Biztosan törölni szeretné az inzulinbeadást? ({{ selectedInsulin()?.record?.date }} {{ selectedInsulin()?.administration?.time }})</p>
+  <div class="dialog-actions">
+    <button type="button" (click)="deleteInsulin()">Törlés</button>
+    <button type="button" autofocus (click)="insulinDialog.close()">Bezárás</button>
+  </div>
+</dialog>

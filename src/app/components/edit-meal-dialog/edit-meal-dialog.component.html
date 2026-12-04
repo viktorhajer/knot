@@ -1,0 +1,20 @@
+<dialog #dialog aria-labelledby="edit-meal-title">
+  <div class="dialog-header">
+    <h2 id="edit-meal-title">Adat szerkesztése</h2>
+    <button class="close-icon" type="button" aria-label="Bezárás" (click)="close()">&#215;</button>
+  </div>
+  <form #form="ngForm" ngNativeValidate (ngSubmit)="save(form)">
+    <label for="edit-meal-time">Időpont</label>
+    <input id="edit-meal-time" name="time" type="time" [(ngModel)]="time" required />
+    <label for="edit-meal-description">Leírás</label>
+    <input id="edit-meal-description" name="description" type="text" [(ngModel)]="description" required />
+    @if (descriptionError) {
+      <p class="error" role="alert">A leírás nem lehet üres.</p>
+    }
+    <div class="dialog-actions">
+      <button type="submit">Mentés</button>
+      <button type="button" (click)="delete()">Törlés</button>
+      <button type="button" (click)="close()">Bezárás</button>
+    </div>
+  </form>
+</dialog>

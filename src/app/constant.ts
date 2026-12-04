@@ -1,0 +1,5 @@
+export const GLUCOSE_LOW_THRESHOLD = 3.9;
+export const GLUCOSE_GREEN_MIN = 5;
+export const GLUCOSE_GREEN_MAX = 6.9;
+export const GLUCOSE_HIGH_THRESHOLD = 10;
+export const GLUCOSE_DANGEROUSLY_HIGH_THRESHOLD = 13.9;

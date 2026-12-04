@@ -1,0 +1,21 @@
+<dialog #dialog aria-labelledby="measurement-trend-title" (close)="destroyChart()">
+  <div class="dialog-header">
+    <h2 id="measurement-trend-title">Vércukorszint alakulása {{ dateFrom }}-{{ dateTo }}</h2>
+    <button class="close-icon" type="button" aria-label="Bezárás" (click)="close()">&#215;</button>
+  </div>
+  <p>Vizsgált napszak: {{ title }}</p>
+  <div class="chart-container" [hidden]="!measurements.length">
+    <canvas #canvas role="img" [attr.aria-label]="'Vércukorszint alakulása: ' + title" aria-describedby="trend-risk-zones trend-measurements"></canvas>
+  </div>
+  @if (measurements.length) {
+    <app-glucose-risk-zones id="trend-risk-zones" />
+  }
+  <div id="trend-measurements" class="visually-hidden">
+    @for (measurement of measurements; track $index) {
+      <span>{{ measurement.date }} {{ measurement.time }}: {{ measurement.glucoseLevel }} mmol/L. </span>
+    }
+  </div>
+  @if (!measurements.length) {
+    <p role="status">A megjelenített dátumok között nincs mérés ebben a napszakban.</p>
+  }
+</dialog>

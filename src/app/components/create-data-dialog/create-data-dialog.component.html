@@ -1,0 +1,51 @@
+<dialog #dialog aria-labelledby="create-data-title">
+  <div class="dialog-header">
+    <h2 id="create-data-title">Create data</h2>
+    <button class="close-icon" type="button" aria-label="Bezárás" (click)="close()">&#215;</button>
+  </div>
+  <form #form="ngForm" ngNativeValidate (ngSubmit)="add(form)">
+    <label for="data-type">Adat típusa</label>
+    <select id="data-type" name="type" [(ngModel)]="type">
+      <option value="glucose">Vércukorszint mérés</option>
+      <option value="insulin">Inzulin beadása</option>
+      <option value="meal">Étkezés hozzáadása</option>
+      <option value="medicine">Gyógyszer beszedése</option>
+    </select>
+
+    <label for="data-date">Dátum</label>
+    <input id="data-date" name="date" type="date" min="0001-01-01" max="9999-12-31" [(ngModel)]="date" required />
+    <label for="data-time">Időpont</label>
+    <input id="data-time" name="time" type="time" [(ngModel)]="time" required />
+
+    @if (type === 'glucose') {
+      <label for="glucose-level">Vércukorszint (mmol/L)</label>
+      <input id="glucose-level" name="glucoseLevel" type="number" min="0" step="any" [(ngModel)]="glucoseLevel" required />
+      <label for="data-meal">Étkezés</label>
+      <select id="data-meal" name="meal" [ngModel]="meal" (ngModelChange)="changeMeal($event)">
+        <option value="r">Reggeli</option>
+        <option value="e">Ebéd</option>
+        <option value="v">Vacsora</option>
+        <option value="l">Lefekvés előtt</option>
+      </select>
+      <label for="meal-relation">Étkezés kapcsolat</label>
+      <select id="meal-relation" name="mealRelation" [(ngModel)]="mealRelation" [disabled]="meal === 'l'">
+        @if (meal === 'l') {
+          <option value="">Kihagy</option>
+        } @else {
+          <option value="AC">Előtte</option>
+          <option value="PC">Utána</option>
+        }
+      </select>
+    } @else if (type === 'meal' || type === 'medicine') {
+      <label for="meal-description">Leírás</label>
+      <input id="meal-description" name="description" type="text" [(ngModel)]="description" required />
+      @if (descriptionError) {
+        <p class="error" role="alert">A leírás nem lehet üres.</p>
+      }
+    }
+    <div class="dialog-actions">
+      <button type="submit">Hozzáadás</button>
+      <button type="button" (click)="close()">Bezárás</button>
+    </div>
+  </form>
+</dialog>

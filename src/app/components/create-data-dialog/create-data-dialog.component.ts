@@ -1,0 +1,98 @@
+import { ChangeDetectorRef, Component, ElementRef, inject, output, viewChild } from '@angular/core';
+import { FormsModule, NgForm } from '@angular/forms';
+import { DailyRecord } from '../../models/daily-record.model';
+
+type DataType = 'glucose' | 'insulin' | 'meal' | 'medicine';
+type MealType = 'r' | 'e' | 'v' | 'l';
+type MealRelation = 'AC' | 'PC' | '';
+
+@Component({
+  selector: 'app-create-data-dialog',
+  imports: [FormsModule],
+  templateUrl: './create-data-dialog.component.html',
+  styleUrl: './create-data-dialog.component.scss',
+})
+export class CreateDataDialogComponent {
+  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  private readonly form = viewChild.required(NgForm);
+  private readonly changeDetector = inject(ChangeDetectorRef);
+  readonly created = output<DailyRecord>();
+
+  protected type: DataType = 'glucose';
+  protected date = '';
+  protected time = '';
+  protected glucoseLevel: number | null = null;
+  protected meal: MealType = 'r';
+  protected mealRelation: MealRelation = 'AC';
+  protected description = '';
+  protected descriptionError = false;
+
+  open(): void {
+    const now = new Date();
+    const pad = (value: number) => String(value).padStart(2, '0');
+    const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+    const time = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+    this.form().resetForm({
+      type: 'glucose',
+      date,
+      time,
+      glucoseLevel: null,
+      meal: 'r',
+      mealRelation: 'AC',
+      description: '',
+    });
+    this.type = 'glucose';
+    this.date = date;
+    this.time = time;
+    this.glucoseLevel = null;
+    this.meal = 'r';
+    this.mealRelation = 'AC';
+    this.description = '';
+    this.descriptionError = false;
+    this.changeDetector.detectChanges();
+    this.dialog().nativeElement.showModal();
+  }
+
+  protected close(): void {
+    this.dialog().nativeElement.close();
+  }
+
+  protected changeMeal(meal: MealType): void {
+    this.meal = meal;
+    if (meal === 'l') {
+      this.mealRelation = '';
+    } else if (this.mealRelation === '') {
+      this.mealRelation = 'AC';
+    }
+  }
+
+  protected add(form: NgForm): void {
+    this.descriptionError = (this.type === 'meal' || this.type === 'medicine') && !this.description.trim();
+    if (form.invalid || this.descriptionError) {
+      return;
+    }
+
+    const record: DailyRecord = {
+      date: this.date,
+      bloodGlucoseMeasurements: [],
+      insulinAdministrations: [],
+      meals: [],
+      medicines: [],
+    };
+    if (this.type === 'glucose' && this.glucoseLevel !== null) {
+      record.bloodGlucoseMeasurements.push({
+        time: this.time, meal: this.meal, mealRelation: this.mealRelation, glucoseLevel: this.glucoseLevel,
+      });
+    } else if (this.type === 'insulin') {
+      record.insulinAdministrations.push({ time: this.time });
+    } else if (this.type === 'meal') {
+      record.meals.push({ time: this.time, description: this.description.trim() });
+    } else if (this.type === 'medicine') {
+      record.medicines.push({ time: this.time, description: this.description.trim() });
+    } else {
+      return;
+    }
+    this.created.emit(record);
+    this.close();
+  }
+}

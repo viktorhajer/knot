@@ -1,0 +1,128 @@
+dialog {
+  border: 0;
+  border-radius: 0.6rem;
+  box-shadow: 0 2px 12px var(--color-shadow);
+  box-sizing: border-box;
+  font-family: system-ui, sans-serif;
+  max-width: 56rem;
+  width: calc(100% - 2rem);
+}
+
+dialog::backdrop {
+  background: var(--color-dialog-backdrop);
+}
+
+.dialog-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+h2 {
+  margin: 0;
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 1.5rem;
+  margin: 1rem 0 0;
+}
+
+.chart-legend span {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.5rem;
+}
+
+.legend-glucose {
+  background: var(--color-chart-line);
+  height: 2px;
+  width: 1rem;
+}
+
+.legend-insulin {
+  background: var(--color-chart-insulin);
+  border-radius: 50%;
+  height: 10px;
+  width: 10px;
+}
+
+.legend-medicine {
+  background: var(--color-chart-medicine);
+  border-radius: 50%;
+  height: 10px;
+  width: 10px;
+}
+
+.legend-meal {
+  background: var(--color-chart-meal);
+  border-radius: 50%;
+  height: 10px;
+  width: 10px;
+}
+
+.chart-container {
+  height: 22rem;
+  position: relative;
+}
+
+.statistics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+
+.statistic {
+  background: var(--color-chart-statistic-background);
+  border-radius: 0.5rem;
+  color: var(--color-chart-statistic-text);
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.75rem;
+}
+
+.statistic strong {
+  font-size: 1.4rem;
+}
+
+.statistic small {
+  font-size: 0.8rem;
+  font-weight: normal;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+button {
+  background: var(--color-button-background);
+  border: 0;
+  border-radius: 0.4rem;
+  color: var(--color-button-text);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  padding: 0.5rem 1rem;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.close-icon {
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 1.5rem;
+  padding: 0 0.25rem;
+}

@@ -1,0 +1,71 @@
+<main class="main">
+  <input
+    #fileInput
+    type="file"
+    hidden
+    accept=".csv,.txt,text/csv,text/plain"
+    (change)="onFileSelected($event)"
+  />
+  @if (records().length) {
+    <header class="page-header">
+      <div class="date-filter" role="group" aria-label="Dátumszűrő">
+        <label for="date-from">Date from</label>
+        <input id="date-from" #fromInput type="date" [value]="dateFrom()" (input)="dateFrom.set(fromInput.value)" />
+        <label for="date-to">Date to</label>
+        <input id="date-to" #toInput type="date" [value]="dateTo()" (input)="dateTo.set(toInput.value)" />
+        <button type="button" (click)="dateFrom.set(''); dateTo.set('')">Clear filters</button>
+      </div>
+      <div class="actions">
+        <button type="button" (click)="fileInput.click()">Import</button>
+        <button type="button" [disabled]="loading() || !records().length" (click)="exportData()">Export</button>
+        <button type="button" (click)="createDialog.open()">Add data</button>
+        <button type="button" [disabled]="!records().length" (click)="clearAllDialog.showModal()">Clear table</button>
+      </div>
+    </header>
+  }
+  <dialog #clearAllDialog aria-labelledby="clear-all-title" aria-describedby="clear-all-question">
+    <h2 id="clear-all-title">Törlés megerősítése</h2>
+    <p id="clear-all-question">Biztosan törölni szeretné az összes adatot, a szűrőn kívülieket is?</p>
+    <div class="dialog-actions">
+      <button type="button" (click)="clearAll(); clearAllDialog.close()">Törlés</button>
+      <button type="button" autofocus (click)="clearAllDialog.close()">Bezárás</button>
+    </div>
+  </dialog>
+  <app-create-data-dialog #createDialog (created)="addRecord($event)" />
+  @if (loading()) {
+    <p role="status">Fájl beolvasása...</p>
+  }
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+  @if (measurementErrors().length) {
+    <div class="error" role="alert">
+      <p>Az alábbi mérések nem jeleníthetők meg:</p>
+      <ul>
+        @for (message of measurementErrors(); track $index) {
+          <li>{{ message }}</li>
+        }
+      </ul>
+    </div>
+  }
+  @if (records().length && invalidDateRange()) {
+    <p class="error" role="alert">A kezdő dátum nem lehet későbbi a záró dátumnál.</p>
+  }
+  @if (records().length) {
+    <app-daily-record-table [records]="filteredRecords()" (measurementChanged)="changeMeasurement($event)" (insulinDeleted)="deleteInsulin($event)" (mealChanged)="changeMeal($event)" (medicineChanged)="changeMedicine($event)" />
+    @if (!invalidDateRange() && !filteredRecords().length) {
+      <p class="empty-filter" role="status">A megadott dátumtartományban nincs adat.</p>
+    }
+  } @else {
+    <section class="empty-state" aria-labelledby="empty-state-title">
+      <div class="empty-state-content">
+        <h1 id="empty-state-title">Még nincs adat a rendszerben</h1>
+        <p>Kezdje el a napló vezetését egy meglévő fájl importálásával, vagy adjon hozzá új adatot kézzel.</p>
+        <div class="empty-state-actions">
+          <button type="button" (click)="fileInput.click()">Import</button>
+          <button type="button" (click)="createDialog.open()">Add data</button>
+        </div>
+      </div>
+    </section>
+  }
+</main>

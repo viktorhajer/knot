@@ -1,0 +1,17 @@
+<dialog #dialog aria-labelledby="edit-measurement-title">
+  <div class="dialog-header">
+    <h2 id="edit-measurement-title">Adat szerkesztése</h2>
+    <button class="close-icon" type="button" aria-label="Bezárás" (click)="close()">&#215;</button>
+  </div>
+  <form #form="ngForm" ngNativeValidate (ngSubmit)="save(form)">
+    <label for="edit-glucose-level">Vércukorszint (mmol/L)</label>
+    <input id="edit-glucose-level" name="glucoseLevel" type="number" min="0" step="any" [(ngModel)]="glucoseLevel" required />
+    <label for="edit-time">Időpont</label>
+    <input id="edit-time" name="time" type="time" [(ngModel)]="time" required />
+    <div class="dialog-actions">
+      <button type="submit">Mentés</button>
+      <button type="button" (click)="delete()">Törlés</button>
+      <button type="button" (click)="close()">Bezárás</button>
+    </div>
+  </form>
+</dialog>

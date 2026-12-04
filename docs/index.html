@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en" data-beasties-container>
+<head>
+  <meta charset="utf-8">
+  <title>Knot</title>
+  <base href="https://viktorhajer.github.io/knot/">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>
+    (function(location) {
+      if (location.search[1] !== '/') {
+        return;
+      }
+
+      const decodedPath = location.search
+        .slice(1)
+        .split('&')
+        .map((segment) => segment.replace(/~and~/g, '&'))
+        .join('?');
+
+      window.history.replaceState(null, '', location.pathname.slice(0, -1) + decodedPath + location.hash);
+    })(window.location);
+  </script>
+<style>:root{--color-text:#000;--color-body-background:#c6c4b4;--color-empty-state-background:#fff;--color-empty-state-heading:#2f5a72;--color-page-header:#2f5a72;--color-page-header-text:#fff;--color-button-background:#1b668f;--color-button-text:#fff;--color-input-border:#ccc;--color-focus:#334f60;--color-error:#a00000;--color-text-muted:#333;--color-shadow:rgba(0, 0, 0, .3);--color-table-shadow:rgba(0, 0, 0, .12);--color-dialog-backdrop:rgba(0, 0, 0, .5);--color-table-border:#efefef;--color-table-header-background:#588aa6;--color-table-header-text:#fff;--color-table-row-odd:#fff;--color-table-row-even:#f7f7f7;--color-empty-cell:#909090;--color-measurement-hover:#e8f3f9;--color-glucose:#000000;--color-glucose-green:#0da55a;--color-glucose-high:#e02a4b;--color-glucose-moderately-high:#ff9508;--color-glucose-high-background:#ff00000a;--color-insulin:#1b668f;--color-medicine:#0da55a;--color-meal-relation-background:#e8e8e8;--color-meal-relation-text:#333;--color-meal-relation-ac-background:#d7efdd;--color-meal-relation-ac-text:#195a30;--color-meal-relation-pc-background:#d8eaf7;--color-meal-relation-pc-text:#194f70;--color-chart-line:#1b668f;--color-chart-point:#1b668f;--color-chart-insulin:#a64b00;--color-chart-medicine:#0b8548;--color-chart-meal:#823eab;--color-chart-text:#333;--color-chart-grid:#dedede;--color-chart-hypoglycemia:#fff3b0;--color-chart-high:#ffe0bb;--color-chart-dangerously-high:#ffd1d1;--color-chart-statistic-background:#e8f3f9;--color-chart-statistic-text:#194f70}body{background:var(--color-body-background)}</style><link rel="stylesheet" href="styles-A5E34HAI.css" media="print" data-beasties-media="all"><noscript><link rel="stylesheet" href="styles-A5E34HAI.css"></noscript></head>
+<body>
+  <app-root></app-root>
+<script src="main-NTN2Q5MB.js" type="module"></script><script>document.querySelectorAll('link[data-beasties-media]').forEach(function(l){l.media=l.getAttribute('data-beasties-media');l.removeAttribute('data-beasties-media')})</script></body>
+</html>

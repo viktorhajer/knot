@@ -1,0 +1,31 @@
+.risk-zones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin: 0.5rem 0 1rem;
+}
+
+.risk-zones span {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.4rem;
+}
+
+.risk-zones i {
+  border: 1px solid var(--color-chart-grid);
+  border-radius: 0.2rem;
+  height: 0.8rem;
+  width: 0.8rem;
+}
+
+.risk-zone-hypoglycemia {
+  background: var(--color-chart-hypoglycemia);
+}
+
+.risk-zone-high {
+  background: var(--color-chart-high);
+}
+
+.risk-zone-dangerously-high {
+  background: var(--color-chart-dangerously-high);
+}

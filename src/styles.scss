@@ -53,6 +53,66 @@ body {
   background: var(--color-body-background);
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open] {
+    animation: dialog-enter 300ms ease-out;
+  }
+
+  @supports (transition-behavior: allow-discrete) {
+    dialog {
+      opacity: 0;
+      transform: translateY(0.5rem) scale(0.98);
+      transition: opacity 300ms ease-out, transform 300ms ease-out,
+        display 300ms allow-discrete, overlay 300ms allow-discrete;
+    }
+
+    dialog[open] {
+      animation: none;
+      opacity: 1;
+      transform: none;
+    }
+
+    @starting-style {
+      dialog[open] {
+        opacity: 0;
+        transform: translateY(0.5rem) scale(0.98);
+      }
+    }
+
+    dialog::backdrop {
+      opacity: 0;
+      transition: opacity 300ms ease-out, display 300ms allow-discrete,
+        overlay 300ms allow-discrete;
+    }
+
+    dialog[open]::backdrop {
+      opacity: 1;
+    }
+
+    @starting-style {
+      dialog[open]::backdrop {
+        opacity: 0;
+      }
+    }
+  }
+}
+
+@keyframes dialog-enter {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+dialog::backdrop {
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+
 dialog h2 {
   font-weight: normal;
 }

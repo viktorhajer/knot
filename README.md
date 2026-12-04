@@ -26,6 +26,9 @@ The table classifies measurements by meal (`r`, `e`, `v`, `l`) and relation
 Measurements with unrecognized codes or no matching column are omitted and
 reported on the page. Displayed measurements are compared in time order within
 each record; omitted measurements do not affect the arrows.
+The bottom **Átlag** row shows the arithmetic mean for each measurement column
+over the filtered records, counting every classified measurement and rounding
+to at most two decimal places. Columns without measurements display a dash.
 Glucose values below 3.9 or above 13.9 mmol/L are shown in red; values above
 10 and up to 13.9 mmol/L are orange, and values from 5 to 6.9 mmol/L are green
 (both endpoints included). A cell containing any value above
@@ -45,7 +48,28 @@ displayed dates. The chart uses the first and last displayed record dates,
 including days with no matching measurement; multiple measurements on a date
 are shown in time order. Both chart backgrounds highlight glucose below 3.9 mmol/L
 in yellow, 10–13.9 mmol/L in orange, and above 13.9 mmol/L in red, within
-the visible vertical range.
+the visible vertical range. The column trend chart's glucose axis starts at
+3 mmol/L and ends 2 mmol/L above its highest measurement; measurements below
+3 are outside the chart and trigger a notice. If the highest measurement is at
+most 1 mmol/L, the upper bound is 3.1 to keep the axis valid.
+
+Use the comparison chart button beside the date filters to overlay all glucose measurements
+in the filtered records on a 0–24 hour axis, with a separate colored line and
+legend entry for each date. Records for the same date are combined, including
+measurements that cannot be classified into a table column. The title uses the
+selected filter bounds, or the first and last displayed record dates when a
+bound is unset. Dates without glucose measurements have no line; an empty
+measurement range is reported in the dialog. The chart uses the same risk zones.
+Its glucose axis starts at 3 mmol/L and ends 2 mmol/L above the highest
+measurement; measurements below 3 are outside the chart and trigger a notice.
+If the highest measurement is at most 1 mmol/L, the upper bound is 3.1 to keep
+the axis valid.
+
+The pie chart button opens **Cél tartományban eltöltött idő (Time in Range - TIR)**.
+It reports the percentage of glucose measurements in the filtered records
+within editable inclusive bounds (initially 3.9–7.8 mmol/L), including
+measurements not classified into a table column. This measurement-based
+percentage is not an estimate of actual time spent in range.
 
 When there are no records, use the centered **Import** and **Add data** buttons
 to get started. Date filters and the full toolbar appear when records exist.
@@ -58,6 +82,13 @@ other meals, the relation can be "Előtte" or "Utána"; changing from bedtime
 to another meal selects "Előtte". Meals, medicines and insulin
 administrations are displayed together in chronological order in the
 "Történet" column; medicine descriptions are prefixed with "Gyógyszer: ".
+The history column is 450 pixels wide. When a row has more than two history
+entries, it initially shows the first two; use **Továbbiak megjelenítése**
+and **Összecsukás** to expand or collapse that row.
+The eye button beside the comparison button toggles a compact table view: it hides the
+history column, glucose trend arrows and AC/PC badges, reduces the glucose
+font size, and shows the measurement time in parentheses beside the value.
+Click it again to restore the full view.
 Click a glucose measurement in the table to edit its level and time, delete
 it, or close the dialog without changing it.
 Click an insulin administration to open a confirmation dialog and delete it,

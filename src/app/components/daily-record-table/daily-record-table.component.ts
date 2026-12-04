@@ -21,11 +21,15 @@ interface MeasurementEntry {
 })
 export class DailyRecordTableComponent {
   readonly records = input.required<DailyRecord[]>();
+  readonly compactView = input(false);
   readonly measurementChanged = output<MeasurementChange>();
   readonly insulinDeleted = output<InsulinSelection>();
   readonly mealChanged = output<MealChange>();
   readonly medicineChanged = output<MedicineChange>();
   private readonly insulinDialog = viewChild.required<ElementRef<HTMLDialogElement>>('insulinDialog');
+  private readonly averageFormat = new Intl.NumberFormat('hu-HU', { maximumFractionDigits: 2 });
+  private readonly expandedHistory = new WeakSet<DailyRecord>();
+  private readonly historyVersion = signal(0);
   protected readonly selectedInsulin = signal<InsulinSelection | null>(null);
   protected readonly measurementColumns = MEASUREMENT_COLUMNS;
   protected readonly isDangerouslyHigh = (entry: MeasurementEntry): boolean =>
@@ -36,6 +40,20 @@ export class DailyRecordTableComponent {
     level > GLUCOSE_HIGH_THRESHOLD && level <= GLUCOSE_DANGEROUSLY_HIGH_THRESHOLD;
   protected readonly isGreenGlucose = (level: number): boolean =>
     level >= GLUCOSE_GREEN_MIN && level <= GLUCOSE_GREEN_MAX;
+
+  protected isHistoryExpanded(record: DailyRecord): boolean {
+    this.historyVersion();
+    return this.expandedHistory.has(record);
+  }
+
+  protected toggleHistory(record: DailyRecord): void {
+    if (this.expandedHistory.has(record)) {
+      this.expandedHistory.delete(record);
+    } else {
+      this.expandedHistory.add(record);
+    }
+    this.historyVersion.update((version) => version + 1);
+  }
 
   protected confirmInsulinDeletion(selection: InsulinSelection): void {
     this.selectedInsulin.set(selection);
@@ -81,6 +99,19 @@ export class DailyRecordTableComponent {
       })
       .sort((a, b) => a.date.localeCompare(b.date)),
   );
+
+  protected readonly columnAverages = computed(() => {
+    const totals = MEASUREMENT_COLUMNS.map(() => ({ sum: 0, count: 0 }));
+    for (const row of this.rows()) {
+      row.measurementCells.forEach((entries, index) => {
+        for (const entry of entries) {
+          totals[index].sum += entry.measurement.glucoseLevel;
+          totals[index].count++;
+        }
+      });
+    }
+    return totals.map(({ sum, count }) => count ? this.averageFormat.format(sum / count) : null);
+  });
 
   private compareTimes(a: string, b: string): number {
     const minutes = (time: string): number => {

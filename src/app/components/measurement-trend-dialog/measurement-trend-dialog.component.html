@@ -1,6 +1,6 @@
-<dialog #dialog aria-labelledby="measurement-trend-title" (close)="destroyChart()">
+<dialog #dialog aria-labelledby="measurement-trend-title" (close)="onDialogClose()">
   <div class="dialog-header">
-    <h2 id="measurement-trend-title">Vércukorszint alakulása {{ dateFrom }}-{{ dateTo }}</h2>
+    <h2 id="measurement-trend-title">Vércukorszint alakulása {{ dateFrom }} – {{ dateTo }}</h2>
     <button class="close-icon" type="button" aria-label="Bezárás" (click)="close()">&#215;</button>
   </div>
   <p>Vizsgált napszak: {{ title }}</p>
@@ -9,6 +9,9 @@
   </div>
   @if (measurements.length) {
     <app-glucose-risk-zones id="trend-risk-zones" />
+    @if (hasBelowAxisMeasurements) {
+      <p role="status">A 3 mmol/L alatti mérések a diagramon nem láthatók.</p>
+    }
   }
   <div id="trend-measurements" class="visually-hidden">
     @for (measurement of measurements; track $index) {

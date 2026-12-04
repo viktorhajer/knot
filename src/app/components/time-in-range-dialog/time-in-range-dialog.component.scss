@@ -1,0 +1,86 @@
+dialog {
+  border: 0;
+  border-radius: 0.6rem;
+  box-shadow: 0 2px 12px var(--color-shadow);
+  box-sizing: border-box;
+  font-family: system-ui, sans-serif;
+  max-width: 32rem;
+  width: calc(100% - 2rem);
+}
+
+dialog::backdrop { background: var(--color-dialog-backdrop); }
+
+.dialog-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+h2 { margin: 0; }
+
+.close-icon {
+  background: transparent;
+  border: 0;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: 1.5rem;
+  padding: 0 0.25rem;
+}
+
+.close-icon:focus-visible, input:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.result strong { font-size: 2rem; }
+
+.chart-container {
+  height: 12rem;
+  margin: 1rem auto;
+  position: relative;
+  width: 12rem;
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 1rem;
+}
+
+.chart-legend span {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.4rem;
+}
+
+.chart-legend i { width: 0.75rem; height: 0.75rem; }
+.in-range { background: var(--color-chart-medicine); }
+.out-of-range { background: var(--color-chart-grid); }
+
+.bounds {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 1rem;
+}
+
+.bounds input {
+  border: 1px solid var(--color-input-border);
+  border-radius: 0.3rem;
+  font: inherit;
+  min-width: 0;
+  padding: 0.4rem;
+}
+
+.bounds label { align-self: center; }
+.error { color: var(--color-error); }

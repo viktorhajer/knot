@@ -4,10 +4,12 @@ import { DailyRecord, InsulinSelection, MealChange, MeasurementChange, MedicineC
 import { measurementColumnIndex } from './models/measurement-columns';
 import { DailyRecordCsvService } from './services/daily-record-csv.service';
 import { CreateDataDialogComponent } from './components/create-data-dialog/create-data-dialog.component';
+import { GlucoseCompareDialogComponent } from './components/glucose-compare-dialog/glucose-compare-dialog.component';
+import { TimeInRangeDialogComponent } from './components/time-in-range-dialog/time-in-range-dialog.component';
 
 @Component({
   selector: 'app-root',
-  imports: [DailyRecordTableComponent, CreateDataDialogComponent],
+  imports: [DailyRecordTableComponent, CreateDataDialogComponent, GlucoseCompareDialogComponent, TimeInRangeDialogComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
@@ -28,6 +30,7 @@ export class App {
   );
   protected readonly dateFrom = signal('');
   protected readonly dateTo = signal('');
+  protected readonly compactView = signal(false);
   protected readonly invalidDateRange = computed(
     () => !!this.dateFrom() && !!this.dateTo() && this.dateFrom() > this.dateTo(),
   );

@@ -4,6 +4,8 @@ import { DailyRecord } from '../../models/daily-record.model';
 import { MEASUREMENT_COLUMNS, measurementColumnIndex } from '../../models/measurement-columns';
 import { GlucoseRiskZonesComponent } from '../glucose-risk-zones/glucose-risk-zones.component';
 import { createGlucoseRiskZones } from '../glucose-risk-zones/glucose-risk-zones';
+import { glucoseAxisBounds } from '../glucose-risk-zones/glucose-axis';
+import { destroyAfterDialogClose } from '../glucose-risk-zones/destroy-after-dialog-close';
 
 Chart.register(LineController, LineElement, LinearScale, PointElement, Tooltip);
 
@@ -30,6 +32,7 @@ export class MeasurementTrendDialogComponent implements OnDestroy {
   protected dateTo = '';
   protected title = '';
   protected measurements: TrendMeasurement[] = [];
+  protected hasBelowAxisMeasurements = false;
 
   open(columnIndex: number, records: DailyRecord[]): void {
     this.destroyChart();
@@ -46,6 +49,7 @@ export class MeasurementTrendDialogComponent implements OnDestroy {
           glucoseLevel: measurement.glucoseLevel,
         })))
       .sort((a, b) => a.date.localeCompare(b.date) || this.minutes(a.time) - this.minutes(b.time));
+    this.hasBelowAxisMeasurements = this.measurements.some((measurement) => measurement.glucoseLevel < 3);
     this.changeDetector.detectChanges();
     this.dialog().nativeElement.showModal();
     if (this.measurements.length) {
@@ -60,6 +64,13 @@ export class MeasurementTrendDialogComponent implements OnDestroy {
   protected destroyChart(): void {
     this.chart?.destroy();
     this.chart = undefined;
+  }
+
+  protected onDialogClose(): void {
+    const chart = this.chart;
+    destroyAfterDialogClose(this.dialog().nativeElement, () => {
+      if (this.chart === chart) this.destroyChart();
+    });
   }
 
   ngOnDestroy(): void {
@@ -138,7 +149,7 @@ export class MeasurementTrendDialogComponent implements OnDestroy {
             title: { display: true, text: 'Dátum', color: textColor },
           },
           y: {
-            beginAtZero: true,
+            ...glucoseAxisBounds(this.measurements),
             ticks: { color: textColor },
             grid: { color: gridColor },
             title: { display: true, text: 'Vércukorszint (mmol/L)', color: textColor },

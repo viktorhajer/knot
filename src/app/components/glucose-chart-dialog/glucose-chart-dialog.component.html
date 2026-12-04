@@ -1,4 +1,4 @@
-<dialog #dialog aria-labelledby="glucose-chart-title" (close)="destroyChart()">
+<dialog #dialog aria-labelledby="glucose-chart-title" (close)="onDialogClose()">
   <div class="dialog-header">
     <h2 id="glucose-chart-title">Vércukorszint alakulása: {{ date }}</h2>
     <button class="close-icon" type="button" aria-label="Bezárás" (click)="close()">&#215;</button>

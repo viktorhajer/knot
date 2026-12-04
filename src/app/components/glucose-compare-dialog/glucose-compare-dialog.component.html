@@ -1,0 +1,29 @@
+<dialog #dialog aria-labelledby="glucose-compare-title" (close)="onDialogClose()">
+  <div class="dialog-header">
+    <h2 id="glucose-compare-title">Vércukorszint összehasonlítása: {{ dateFrom }} – {{ dateTo }}</h2>
+    <button class="close-icon" type="button" aria-label="Bezárás" (click)="close()">&#215;</button>
+  </div>
+  @if (days.length) {
+    <div class="chart-legend" aria-label="Napok jelmagyarázata">
+      @for (day of days; track day.date) {
+        <span><i [style.background-color]="day.color" aria-hidden="true"></i>{{ day.date }}</span>
+      }
+    </div>
+    <div class="chart-container">
+      <canvas #canvas role="img" [attr.aria-label]="'Vércukorszint összehasonlítása: ' + dateFrom + '–' + dateTo" aria-describedby="compare-risk-zones compare-measurements"></canvas>
+    </div>
+    <app-glucose-risk-zones id="compare-risk-zones" />
+    @if (hasBelowAxisMeasurements) {
+      <p role="status">A 3 mmol/L alatti mérések a diagramon nem láthatók.</p>
+    }
+    <div id="compare-measurements" class="visually-hidden">
+      @for (day of days; track day.date) {
+        @for (measurement of day.measurements; track $index) {
+          <span>{{ day.date }} {{ measurement.time }}: {{ measurement.glucoseLevel }} mmol/L. </span>
+        }
+      }
+    </div>
+  } @else {
+    <p role="status">A megadott dátumtartományban nincs vércukormérés.</p>
+  }
+</dialog>

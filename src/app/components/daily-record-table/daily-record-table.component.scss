@@ -10,7 +10,29 @@
 table {
   border-collapse: separate;
   border-spacing: 0;
+  min-width: 1200px;
+  table-layout: fixed;
   width: 100%;
+}
+
+table.compact-view {
+  min-width: 800px;
+}
+
+.compact-view .glucose {
+  font-size: 1.2rem;
+}
+
+.compact-view td {
+  padding: 0.3rem;
+}
+
+.history-column {
+  width: 450px;
+}
+
+.history-cell {
+  overflow-wrap: anywhere;
 }
 
 th,
@@ -26,8 +48,25 @@ tr > :last-child {
   border-right: 0;
 }
 
-tbody tr:last-child td {
+tfoot tr:last-child td,
+tfoot tr:last-child th {
   border-bottom: 0;
+}
+
+tfoot {
+  background: var(--color-table-row-even);
+  font-weight: 600;
+}
+
+tfoot th {
+  background: inherit;
+  color: inherit;
+  font-weight: inherit;
+}
+
+tfoot small {
+  font-size: 0.75em;
+  font-weight: normal;
 }
 
 th {
@@ -50,6 +89,7 @@ tbody tr:nth-child(even) {
 }
 
 .date {
+  font-size: 0.8rem;
   white-space: nowrap;
 }
 
@@ -144,9 +184,36 @@ tbody tr:nth-child(even) {
   font-size: 0.8rem;
 }
 
+.history-extra {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 300ms ease, opacity 300ms ease;
+}
+
+.history-extra-expanded {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.history-extra .history-entry {
+  min-height: 0;
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .history-extra {
+    transition: none;
+  }
+}
+
 .measurement-time {
   display: block;
   white-space: nowrap;
+}
+
+.compact-view .measurement-time {
+  display: inline;
 }
 
 .meal-relation {
@@ -182,7 +249,8 @@ tbody tr:nth-child(even) {
 
 .insulin,
 .meal,
-.medicine {
+.medicine,
+.history-toggle {
   border: 0;
   border-radius: 0.3rem;
   background: transparent;
@@ -196,25 +264,33 @@ tbody tr:nth-child(even) {
 
 .insulin {
   color: var(--color-insulin);
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .medicine {
   color: var(--color-medicine);
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .insulin:hover,
 .meal:hover,
-.medicine:hover {
+.medicine:hover,
+.history-toggle:hover {
   text-decoration: underline;
 }
 
 .insulin:focus-visible,
 .meal:focus-visible,
-.medicine:focus-visible {
+.medicine:focus-visible,
+.history-toggle:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
+}
+
+.history-toggle {
+  color: var(--color-insulin);
+  font-size: 0.8rem;
+  margin-top: 0.35rem;
 }
 
 dialog {

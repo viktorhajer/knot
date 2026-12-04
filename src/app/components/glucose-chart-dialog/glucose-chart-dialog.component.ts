@@ -11,6 +11,7 @@ import {
 import { BloodGlucoseMeasurement, DailyRecord, InsulinAdministration, Meal, Medicine } from '../../models/daily-record.model';
 import { GlucoseRiskZonesComponent } from '../glucose-risk-zones/glucose-risk-zones.component';
 import { createGlucoseRiskZones } from '../glucose-risk-zones/glucose-risk-zones';
+import { destroyAfterDialogClose } from '../glucose-risk-zones/destroy-after-dialog-close';
 
 Chart.register(LineController, LineElement, LinearScale, PointElement, Tooltip);
 
@@ -73,6 +74,13 @@ export class GlucoseChartDialogComponent implements OnDestroy {
   protected destroyChart(): void {
     this.chart?.destroy();
     this.chart = undefined;
+  }
+
+  protected onDialogClose(): void {
+    const chart = this.chart;
+    destroyAfterDialogClose(this.dialog().nativeElement, () => {
+      if (this.chart === chart) this.destroyChart();
+    });
   }
 
   ngOnDestroy(): void {

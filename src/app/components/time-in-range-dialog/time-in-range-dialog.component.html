@@ -1,0 +1,34 @@
+<dialog #dialog aria-labelledby="tir-title" (close)="onDialogClose()">
+  <div class="dialog-header">
+    <h2 id="tir-title">Cél tartományban eltöltött idő (Time in Range - TIR)</h2>
+    <button class="close-icon" type="button" aria-label="Bezárás" (click)="close()">&#215;</button>
+  </div>
+  <p>A kiválasztott időszakban mért értékek aránya; nem az időben eltöltött arány becslése.</p>
+  @if (result(); as result) {
+    <div class="result" aria-live="polite">
+      <strong>{{ percentage() }}%</strong>
+      <span>{{ result.inRange }} / {{ result.total }} mérés a céltartományban</span>
+    </div>
+  } @else if (!hasMeasurements()) {
+    <p role="status">A megadott dátumtartományban nincs vércukormérés.</p>
+  }
+  <div class="chart-container" [hidden]="!result()">
+    <canvas #canvas role="img" [attr.aria-label]="'Céltartományban: ' + percentage() + '%'"></canvas>
+  </div>
+  @if (result()) {
+    <div class="chart-legend">
+      <span><i class="in-range" aria-hidden="true"></i>Céltartományban</span>
+      <span><i class="out-of-range" aria-hidden="true"></i>Céltartományon kívül</span>
+    </div>
+  }
+  <div class="bounds" role="group" aria-label="Céltartomány (mmol/L)">
+    <label for="tir-lower">Alsó határ (mmol/L)</label>
+    <input id="tir-lower" type="number" min="0" step="any" [ngModel]="lower()" (ngModelChange)="changeBound('lower', $event)" [attr.aria-invalid]="invalidRange()" aria-describedby="tir-range-help" />
+    <label for="tir-upper">Felső határ (mmol/L)</label>
+    <input id="tir-upper" type="number" min="0" step="any" [ngModel]="upper()" (ngModelChange)="changeBound('upper', $event)" [attr.aria-invalid]="invalidRange()" aria-describedby="tir-range-help" />
+  </div>
+  <p id="tir-range-help">A határértékek a céltartomány részei.</p>
+  @if (invalidRange()) {
+    <p class="error" role="alert">Adjon meg nem negatív határértékeket; az alsó határ nem lehet nagyobb a felsőnél.</p>
+  }
+</dialog>

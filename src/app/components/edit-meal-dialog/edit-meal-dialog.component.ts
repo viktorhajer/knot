@@ -10,6 +10,7 @@ import { DiaryEntryChange, DiaryEntrySelection, MedicineChange, MedicineSelectio
 })
 export class EditMealDialogComponent {
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  private readonly deleteConfirmDialog = viewChild.required<ElementRef<HTMLDialogElement>>('deleteConfirmDialog');
   private readonly form = viewChild.required(NgForm);
   private readonly changeDetector = inject(ChangeDetectorRef);
   private selection!: DiaryEntrySelection | MedicineSelection;
@@ -52,6 +53,11 @@ export class EditMealDialogComponent {
   }
 
   protected delete(): void {
+    this.deleteConfirmDialog().nativeElement.showModal();
+  }
+
+  protected confirmDelete(): void {
+    this.deleteConfirmDialog().nativeElement.close();
     const selection = this.selection;
     if ('diaryEntry' in selection) {
       this.changed.emit({ selection, diaryEntry: null });
@@ -59,5 +65,9 @@ export class EditMealDialogComponent {
       this.medicineChanged.emit({ selection, medicine: null });
     }
     this.close();
+  }
+
+  protected cancelDelete(): void {
+    this.deleteConfirmDialog().nativeElement.close();
   }
 }

@@ -1,0 +1,178 @@
+dialog {
+  border: 0;
+  border-radius: 0.6rem;
+  box-shadow: 0 2px 12px var(--color-shadow);
+  max-width: 62rem;
+  width: calc(100% - 3rem);
+  font-family: system-ui, sans-serif;
+}
+
+dialog::backdrop {
+  background: var(--color-dialog-backdrop);
+}
+
+.dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+h2 {
+  margin: 0 0 1rem;
+}
+
+h3 {
+  margin: 0 0 0.5rem;
+}
+
+form {
+  display: grid;
+  gap: 1rem;
+}
+
+.section {
+  border: 1px solid var(--color-input-border);
+  border-radius: 0.5rem;
+  padding: 0.75rem;
+}
+
+.date-row {
+  display: flex;
+  gap: 1rem;
+  align-items: end;
+}
+
+.glucose-grid {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+}
+
+.glucose-fieldset {
+  border: 1px solid var(--color-input-border);
+  border-radius: 0.4rem;
+  margin: 0;
+  padding: 0.5rem;
+}
+
+.glucose-fieldset legend {
+  font-size: 0.9rem;
+  padding: 0 0.25rem;
+}
+
+.insulin-grid {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+}
+
+.diary-rows {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.diary-row {
+  align-items: end;
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: minmax(8rem, 10rem) minmax(16rem, 1fr) max-content max-content;
+}
+
+.diary-time-field,
+.diary-description-field,
+.diary-medicine-field {
+  margin: 0;
+}
+
+.diary-medicine-field {
+  white-space: nowrap;
+}
+
+.add-row-button {
+  align-items: center;
+  display: inline-flex;
+  font-size: 1.2rem;
+  height: 2rem;
+  justify-content: center;
+  line-height: 1;
+  padding: 0;
+  width: 2rem;
+}
+
+.add-row-placeholder {
+  width: 2rem;
+}
+
+label {
+  display: block;
+  margin: 0.25rem 0;
+}
+
+.checkbox-label {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+  margin: 0;
+}
+
+input {
+  border: 1px solid var(--color-input-border);
+  border-radius: 0.3rem;
+  box-sizing: border-box;
+  font: inherit;
+  padding: 0.4rem;
+  width: 100%;
+}
+
+input[type='checkbox'] {
+  width: auto;
+}
+
+button {
+  background: var(--color-button-background);
+  border: 0;
+  border-radius: 0.4rem;
+  color: var(--color-button-text);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  padding: 0.5rem 1rem;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.close-icon {
+  align-self: flex-start;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 1.5rem;
+  padding: 0 0.25rem;
+}
+
+.dialog-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.error {
+  color: var(--color-error);
+  margin: 0;
+}
+
+.confirm-dialog {
+  max-width: 28rem;
+}
+
+.confirm-dialog h3 {
+  margin: 0 0 0.75rem;
+}

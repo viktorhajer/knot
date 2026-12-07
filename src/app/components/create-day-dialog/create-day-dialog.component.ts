@@ -1,0 +1,200 @@
+import { ChangeDetectorRef, Component, ElementRef, inject, output, viewChild } from '@angular/core';
+import { FormsModule, NgForm } from '@angular/forms';
+import { DEFAULT_MEDICINE_DIARY_DESCRIPTION } from '../../constant';
+import { DailyRecord } from '../../models/daily-record.model';
+import { MEASUREMENT_COLUMNS } from '../../models/measurement-columns';
+
+interface GlucoseField {
+  title: string;
+  meal: string;
+  mealRelation: string;
+  time: string;
+  glucoseLevel: number | null;
+}
+
+interface DiaryRow {
+  time: string;
+  description: string;
+  isMedicine: boolean;
+}
+
+@Component({
+  selector: 'app-create-day-dialog',
+  imports: [FormsModule],
+  templateUrl: './create-day-dialog.component.html',
+  styleUrl: './create-day-dialog.component.scss',
+})
+export class CreateDayDialogComponent {
+  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  private readonly closeConfirmDialog = viewChild.required<ElementRef<HTMLDialogElement>>('closeConfirmDialog');
+  private readonly form = viewChild.required(NgForm);
+  private readonly changeDetector = inject(ChangeDetectorRef);
+  readonly created = output<DailyRecord>();
+
+  protected date = '';
+  protected needleReplaced = false;
+  protected glucoseFields: GlucoseField[] = [];
+  protected insulinTimes = ['', '', '', ''];
+  protected diaryRows: DiaryRow[] = [];
+  protected validationError = '';
+
+  open(): void {
+    const now = new Date();
+    const pad = (value: number) => String(value).padStart(2, '0');
+    this.date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+    this.needleReplaced = false;
+    this.glucoseFields = MEASUREMENT_COLUMNS.map((column) => ({
+      title: column.title,
+      meal: column.meal,
+      mealRelation: column.relation ?? '',
+      time: '',
+      glucoseLevel: null,
+    }));
+    this.insulinTimes = ['', '', '', ''];
+    this.diaryRows = [{ time: '', description: '', isMedicine: false }];
+    this.validationError = '';
+    this.form().resetForm({
+      date: this.date,
+      needleReplaced: false,
+    });
+    this.changeDetector.detectChanges();
+    this.dialog().nativeElement.showModal();
+  }
+
+  protected close(): void {
+    this.dialog().nativeElement.close();
+  }
+
+  protected requestClose(): void {
+    if (this.hasAnyEnteredData()) {
+      this.closeConfirmDialog().nativeElement.showModal();
+      return;
+    }
+    this.close();
+  }
+
+  protected onDialogCancel(event: Event): void {
+    event.preventDefault();
+    this.requestClose();
+  }
+
+  protected addDiaryRow(): void {
+    this.diaryRows = [...this.diaryRows, { time: '', description: '', isMedicine: false }];
+  }
+
+  protected onDiaryMedicineChange(index: number, isMedicine: boolean): void {
+    const row = this.diaryRows[index];
+    if (!row) {
+      return;
+    }
+    row.isMedicine = isMedicine;
+    if (isMedicine && !this.normalize(row.description)) {
+      row.description = DEFAULT_MEDICINE_DIARY_DESCRIPTION;
+    }
+  }
+
+  protected confirmCloseWithoutSave(): void {
+    this.closeConfirmDialog().nativeElement.close();
+    this.close();
+  }
+
+  protected cancelCloseWithoutSave(): void {
+    this.closeConfirmDialog().nativeElement.close();
+  }
+
+  protected isSaveDisabled(form: NgForm): boolean {
+    return form.invalid || !this.hasAnySavableData() || this.hasIncompleteData();
+  }
+
+  protected save(form: NgForm): void {
+    this.validationError = '';
+    if (form.invalid) {
+      return;
+    }
+
+    const bloodGlucoseMeasurements: DailyRecord['bloodGlucoseMeasurements'] = [];
+    for (const field of this.glucoseFields) {
+      const time = this.normalize(field.time);
+      const hasTime = !!time;
+      const hasValue = field.glucoseLevel !== null;
+      if (hasTime !== hasValue) {
+        this.validationError = `A "${field.title}" mérésnél az időpontot és a vércukorszintet is ki kell tölteni.`;
+        return;
+      }
+      if (!hasTime) {
+        continue;
+      }
+      bloodGlucoseMeasurements.push({
+        time,
+        meal: field.meal,
+        mealRelation: field.mealRelation,
+        glucoseLevel: field.glucoseLevel as number,
+      });
+    }
+
+    const insulinAdministrations = this.insulinTimes
+      .map((time) => this.normalize(time))
+      .filter((time) => !!time)
+      .map((time) => ({ time }));
+
+    const diaryEntries: DailyRecord['diaryEntries'] = [];
+    const medicines: DailyRecord['medicines'] = [];
+    for (const [index, row] of this.diaryRows.entries()) {
+      const diaryTime = this.normalize(row.time);
+      const diaryDescription = this.normalize(row.description);
+      const hasDiaryTime = !!diaryTime;
+      const hasDiaryDescription = !!diaryDescription;
+      if (hasDiaryTime !== hasDiaryDescription) {
+        this.validationError = `A napló ${index + 1}. sorában az időpontot és a bejegyzést is ki kell tölteni.`;
+        return;
+      }
+      if (!hasDiaryTime) {
+        continue;
+      }
+      if (row.isMedicine) {
+        medicines.push({ time: diaryTime, description: diaryDescription });
+      } else {
+        diaryEntries.push({ time: diaryTime, description: diaryDescription });
+      }
+    }
+
+    this.created.emit({
+      date: this.date,
+      needleReplaced: this.needleReplaced,
+      bloodGlucoseMeasurements,
+      insulinAdministrations,
+      diaryEntries,
+      medicines,
+    });
+    this.close();
+  }
+
+  private normalize(value: unknown): string {
+    return typeof value === 'string' ? value.trim() : '';
+  }
+
+  private hasAnyEnteredData(): boolean {
+    return this.needleReplaced ||
+      this.glucoseFields.some((field) => this.normalize(field.time) || field.glucoseLevel !== null) ||
+      this.insulinTimes.some((time) => this.normalize(time)) ||
+      this.diaryRows.some((row) => this.normalize(row.time) || this.normalize(row.description) || row.isMedicine);
+  }
+
+  private hasAnySavableData(): boolean {
+    return this.glucoseFields.some((field) => this.normalize(field.time) && field.glucoseLevel !== null) ||
+      this.insulinTimes.some((time) => this.normalize(time)) ||
+      this.diaryRows.some((row) => this.normalize(row.time) && this.normalize(row.description));
+  }
+
+  private hasIncompleteData(): boolean {
+    return this.glucoseFields.some((field) => {
+      const hasTime = !!this.normalize(field.time);
+      const hasValue = field.glucoseLevel !== null;
+      return hasTime !== hasValue;
+    }) || this.diaryRows.some((row) => {
+      const hasTime = !!this.normalize(row.time);
+      const hasDescription = !!this.normalize(row.description);
+      return hasTime !== hasDescription;
+    });
+  }
+}

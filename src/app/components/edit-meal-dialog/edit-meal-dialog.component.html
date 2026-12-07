@@ -18,3 +18,12 @@
     </div>
   </form>
 </dialog>
+
+<dialog #deleteConfirmDialog class="confirm-dialog" aria-labelledby="delete-entry-confirm-title" aria-describedby="delete-entry-confirm-text">
+  <h2 id="delete-entry-confirm-title">Törlés megerősítése</h2>
+  <p id="delete-entry-confirm-text">Biztosan törli ezt a bejegyzést?</p>
+  <div class="dialog-actions">
+    <button type="button" (click)="confirmDelete()">Törlés</button>
+    <button type="button" autofocus (click)="cancelDelete()">Mégse</button>
+  </div>
+</dialog>

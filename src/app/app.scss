@@ -79,6 +79,56 @@ button:disabled {
   gap: 0.4rem;
 }
 
+.warnings-button {
+  background: var(--color-warning-button-background);
+  color: var(--color-warning-button-text);
+}
+
+.warnings-list {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.warnings-dialog {
+  max-width: 40rem;
+}
+
+.warning-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.8rem;
+}
+
+.warning-title svg {
+  color: var(--color-text);
+  height: 1.3rem;
+  width: 1.3rem;
+}
+
+.warning-title h2 {
+  line-height: 1.3rem;
+  margin-bottom: 5px;
+}
+
+.warning-item {
+  border: 1px solid var(--color-input-border);
+  border-radius: 0.4rem;
+  padding: 0.65rem 0.75rem;
+}
+
+.warning-item h3 {
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--color-glucose-moderately-high);
+  margin: 0 0 0.35rem;
+}
+
+.warning-item p {
+  font-size: 0.8rem;
+  margin: 0;
+}
+
 .view-toggle[aria-pressed="true"],
 .extreme-toggle[aria-pressed="true"] {
   outline: 2px solid var(--color-button-text);
@@ -100,6 +150,26 @@ dialog::backdrop {
 
 dialog h2 {
   margin: 0 0 1rem;
+}
+
+.dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.close-icon {
+  align-self: flex-start;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: 1.5rem;
+  padding: 0 0.25rem;
 }
 
 .dialog-actions {

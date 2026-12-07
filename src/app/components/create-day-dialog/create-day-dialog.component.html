@@ -1,0 +1,92 @@
+<dialog #dialog aria-labelledby="create-day-title" (cancel)="onDialogCancel($event)">
+  <div class="dialog-header">
+    <h2 id="create-day-title">Nap rögzítése</h2>
+    <button class="close-icon" type="button" aria-label="Bezárás" (click)="requestClose()">&#215;</button>
+  </div>
+  <form #form="ngForm" ngNativeValidate (ngSubmit)="save(form)">
+    <section class="section">
+      <div class="date-row">
+        <div>
+          <label for="day-date">Dátum</label>
+          <input id="day-date" name="date" type="date" min="0001-01-01" max="9999-12-31" [(ngModel)]="date" required />
+        </div>
+        <label class="checkbox-label" for="needle-replaced">
+          <input id="needle-replaced" name="needleReplaced" type="checkbox" [(ngModel)]="needleReplaced" />
+          Volt tűcsere
+        </label>
+      </div>
+    </section>
+
+    <section class="section">
+      <h3>Vércukorszint mérések</h3>
+      <div class="glucose-grid">
+        @for (field of glucoseFields; track field.title; let index = $index) {
+          <fieldset class="glucose-fieldset">
+            <legend>{{ field.title }}</legend>
+            <label [for]="'glucose-time-' + index">Időpont</label>
+            <input [id]="'glucose-time-' + index" [name]="'glucoseTime' + index" type="time" [(ngModel)]="field.time" />
+            <label [for]="'glucose-level-' + index">Vércukorszint (mmol/L)</label>
+            <input [id]="'glucose-level-' + index" [name]="'glucoseLevel' + index" type="number" min="0" step="any" [(ngModel)]="field.glucoseLevel" />
+          </fieldset>
+        }
+      </div>
+    </section>
+
+    <section class="section">
+      <h3>Inzulin beadása</h3>
+      <div class="insulin-grid">
+        @for (insulinTime of insulinTimes; track $index; let index = $index) {
+          <div>
+            <label [for]="'insulin-time-' + index">Időpont {{ index + 1 }}</label>
+            <input [id]="'insulin-time-' + index" [name]="'insulinTime' + index" type="time" [(ngModel)]="insulinTimes[index]" />
+          </div>
+        }
+      </div>
+    </section>
+
+    <section class="section">
+      <h3>Napló</h3>
+      <div class="diary-rows">
+        @for (row of diaryRows; track $index; let index = $index; let isLast = $last) {
+          <div class="diary-row">
+            <div class="diary-time-field">
+              <label [for]="'diary-time-' + index">Időpont</label>
+              <input [id]="'diary-time-' + index" [name]="'diaryTime' + index" type="time" [(ngModel)]="row.time" />
+            </div>
+            <div class="diary-description-field">
+              <label [for]="'diary-description-' + index">Bejegyzés</label>
+              <input [id]="'diary-description-' + index" [name]="'diaryDescription' + index" type="text" [(ngModel)]="row.description" />
+            </div>
+            <label class="checkbox-label diary-medicine-field" [for]="'diary-is-medicine-' + index">
+              <input [id]="'diary-is-medicine-' + index" [name]="'diaryIsMedicine' + index" type="checkbox" [ngModel]="row.isMedicine" (ngModelChange)="onDiaryMedicineChange(index, $event)" />
+              Gyógyszer?
+            </label>
+            @if (isLast) {
+              <button type="button" class="add-row-button" aria-label="Új napló sor hozzáadása" title="Új napló sor hozzáadása" (click)="addDiaryRow()">+</button>
+            } @else {
+              <span class="add-row-placeholder" aria-hidden="true"></span>
+            }
+          </div>
+        }
+      </div>
+    </section>
+
+    @if (validationError) {
+      <p class="error" role="alert">{{ validationError }}</p>
+    }
+
+    <div class="dialog-actions">
+      <button type="submit" [disabled]="isSaveDisabled(form)">Mentés</button>
+      <button type="button" (click)="requestClose()">Bezárás</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog #closeConfirmDialog class="confirm-dialog" aria-labelledby="close-confirm-title" aria-describedby="close-confirm-text">
+  <h3 id="close-confirm-title">Bezárás megerősítése</h3>
+  <p id="close-confirm-text">Bezárás esetén a kitöltött adatok nem kerülnek mentésre. Biztosan bezárja?</p>
+  <div class="dialog-actions">
+    <button type="button" (click)="confirmCloseWithoutSave()">Bezárás mentés nélkül</button>
+    <button type="button" autofocus (click)="cancelCloseWithoutSave()">Vissza</button>
+  </div>
+</dialog>

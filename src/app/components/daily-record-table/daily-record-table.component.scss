@@ -54,7 +54,7 @@ tfoot tr:last-child th {
 }
 
 tfoot {
-  background: var(--color-table-row-even);
+  background: var(--color-table-average-row);
   font-weight: 600;
 }
 
@@ -125,7 +125,7 @@ tbody tr:nth-child(even) {
   display: inline-block;
   font-size: 0.9em;
   line-height: 1;
-  color: #000;
+  color: var(--color-text);
 }
 
 .needle-indicator svg {
@@ -138,7 +138,7 @@ tbody tr:nth-child(even) {
   border: 0;
   border-radius: 0.3rem;
   background: transparent;
-  color: #000;
+  color: var(--color-text);
   cursor: pointer;
   padding: 0;
 }
@@ -181,17 +181,17 @@ tbody tr:nth-child(even) {
 .glucose-extreme-max,
 .glucose-extreme-min {
   border-radius: 0.25rem;
-  color: #000;
+  color: var(--color-text);
   display: inline-block;
   padding: 0 0.2rem;
 }
 
 .glucose-extreme-max {
-  background: #e8b8d7;
+  background: var(--color-glucose-extreme-max-background);
 }
 
 .glucose-extreme-min {
-  background: #b8e1e8;
+  background: var(--color-glucose-extreme-min-background);
 }
 
 .glucose-with-tooltip {
@@ -199,11 +199,11 @@ tbody tr:nth-child(even) {
 }
 
 .measurement-events-tooltip {
-  background: #fff;
+  background: var(--color-table-row-odd);
   border: 1px solid var(--color-table-border);
   border-radius: 0.35rem;
   box-shadow: 0 4px 12px var(--color-table-shadow);
-  color: #000;
+  color: var(--color-text);
   display: block;
   left: 50%;
   min-width: 16rem;

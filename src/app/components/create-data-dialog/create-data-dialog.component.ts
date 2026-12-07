@@ -96,4 +96,11 @@ export class CreateDataDialogComponent {
     this.created.emit(record);
     this.close();
   }
+
+  protected isSaveDisabled(form: NgForm): boolean {
+    if (form.invalid) {
+      return true;
+    }
+    return (this.type === 'diaryEntry' || this.type === 'medicine') && !this.description.trim();
+  }
 }

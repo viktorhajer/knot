@@ -10,6 +10,7 @@ import { MeasurementChange, MeasurementSelection } from '../../models/daily-reco
 })
 export class EditMeasurementDialogComponent {
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  private readonly deleteConfirmDialog = viewChild.required<ElementRef<HTMLDialogElement>>('deleteConfirmDialog');
   private readonly form = viewChild.required(NgForm);
   private readonly changeDetector = inject(ChangeDetectorRef);
   private selection!: MeasurementSelection;
@@ -44,7 +45,16 @@ export class EditMeasurementDialogComponent {
   }
 
   protected delete(): void {
+    this.deleteConfirmDialog().nativeElement.showModal();
+  }
+
+  protected confirmDelete(): void {
+    this.deleteConfirmDialog().nativeElement.close();
     this.changed.emit({ selection: this.selection, measurement: null });
     this.close();
+  }
+
+  protected cancelDelete(): void {
+    this.deleteConfirmDialog().nativeElement.close();
   }
 }

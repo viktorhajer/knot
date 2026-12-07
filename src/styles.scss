@@ -20,6 +20,7 @@
   --color-table-header-text: #fff;
   --color-table-row-odd: #fff;
   --color-table-row-even: #f7f7f7;
+  --color-table-average-row: #dae3e8;
   --color-empty-cell: #909090;
   --color-measurement-hover: #e8f3f9;
   --color-glucose: #000000;
@@ -47,6 +48,10 @@
   --color-chart-dangerously-high: #ffd1d1;
   --color-chart-statistic-background: #e8f3f9;
   --color-chart-statistic-text: #194f70;
+  --color-glucose-extreme-max-background: #e8b8d7;
+  --color-glucose-extreme-min-background: #b8e1e8;
+  --color-warning-button-background: #f2c94c;
+  --color-warning-button-text: #5f4b00;
 }
 
 body {

@@ -3,3 +3,5 @@ export const GLUCOSE_GREEN_MIN = 5;
 export const GLUCOSE_GREEN_MAX = 6.9;
 export const GLUCOSE_HIGH_THRESHOLD = 10;
 export const GLUCOSE_DANGEROUSLY_HIGH_THRESHOLD = 13.9;
+export const DEFAULT_MEDICINE_DIARY_DESCRIPTION = 'Merckformin 1000mg, fél.';
+export const NEEDLE_REPLACEMENT_WARNING_DAYS = 3;

@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { DailyRecordTableComponent } from './components/daily-record-table/daily-record-table.component';
 import { DailyRecord, DiaryEntryChange, InsulinSelection, MeasurementChange, MedicineChange, NeedleReplacementChange } from './models/daily-record.model';
 import { measurementColumnIndex } from './models/measurement-columns';
@@ -7,15 +7,24 @@ import { CreateDataDialogComponent } from './components/create-data-dialog/creat
 import { GlucoseCompareDialogComponent } from './components/glucose-compare-dialog/glucose-compare-dialog.component';
 import { TimeInRangeDialogComponent } from './components/time-in-range-dialog/time-in-range-dialog.component';
 import { ReportDialogComponent } from './components/report-dialog/report-dialog.component';
+import { CreateDayDialogComponent } from './components/create-day-dialog/create-day-dialog.component';
+import { NEEDLE_REPLACEMENT_WARNING_DAYS } from './constant';
+
+interface WarningItem {
+  id: string;
+  title: string;
+  message: string;
+}
 
 @Component({
   selector: 'app-root',
-  imports: [DailyRecordTableComponent, CreateDataDialogComponent, GlucoseCompareDialogComponent, TimeInRangeDialogComponent, ReportDialogComponent],
+  imports: [DailyRecordTableComponent, CreateDataDialogComponent, GlucoseCompareDialogComponent, TimeInRangeDialogComponent, ReportDialogComponent, CreateDayDialogComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
 export class App {
   private readonly csvService = inject(DailyRecordCsvService);
+  private readonly warningsDialog = viewChild.required<ElementRef<HTMLDialogElement>>('warningsDialog');
   private generation = 0;
   private pendingImports = 0;
 
@@ -29,7 +38,7 @@ export class App {
         ),
     ),
   );
-  protected readonly dateFrom = signal('');
+  protected readonly dateFrom = signal(this.startOfCurrentMonth());
   protected readonly dateTo = signal('');
   protected readonly compactView = signal(false);
   protected readonly highlightDailyExtremes = signal(false);
@@ -44,6 +53,31 @@ export class App {
   );
   protected readonly error = signal('');
   protected readonly loading = signal(false);
+  protected readonly warnings = computed<WarningItem[]>(() => {
+    const records = this.records();
+    const lastNeedleReplacementDate = records
+      .filter((record) => record.needleReplaced)
+      .map((record) => record.date)
+      .sort()
+      .at(-1);
+    if (!lastNeedleReplacementDate) {
+      return [];
+    }
+
+    const daysSinceReplacement = this.daysBetweenDates(lastNeedleReplacementDate, this.todayDate());
+    if (daysSinceReplacement <= NEEDLE_REPLACEMENT_WARNING_DAYS) {
+      return [];
+    }
+
+    const insulinSinceReplacement = records.reduce((sum, record) =>
+      record.date >= lastNeedleReplacementDate ? sum + record.insulinAdministrations.length : sum, 0);
+
+    return [{
+      id: 'needle-replacement-due',
+      title: 'Tűcsere esedékes',
+      message: `Az utolsó tűcsere: ${lastNeedleReplacementDate}. Azóta ${insulinSinceReplacement} inzulin beadás történt.`,
+    }];
+  });
 
   protected addRecord(record: DailyRecord): void {
     this.records.update((records) => {
@@ -138,6 +172,17 @@ export class App {
     this.replaceRecord(records, recordIndex, { ...change.record, needleReplaced: change.needleReplaced }, false);
   }
 
+  protected openWarningsDialog(): void {
+    if (!this.warnings().length) {
+      return;
+    }
+    this.warningsDialog().nativeElement.showModal();
+  }
+
+  protected closeWarningsDialog(): void {
+    this.warningsDialog().nativeElement.close();
+  }
+
   private replaceRecord(records: DailyRecord[], index: number, record: DailyRecord, deleted: boolean): void {
     const updated = [...records];
     if (deleted && !record.bloodGlucoseMeasurements.length && !record.insulinAdministrations.length &&
@@ -205,5 +250,27 @@ export class App {
     this.records.set([]);
     this.error.set('');
     this.loading.set(false);
+  }
+
+  private startOfCurrentMonth(): string {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    return `${year}-${month}-01`;
+  }
+
+  private todayDate(): string {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
+  private daysBetweenDates(from: string, to: string): number {
+    const fromDate = new Date(`${from}T00:00:00Z`);
+    const toDate = new Date(`${to}T00:00:00Z`);
+    const msPerDay = 24 * 60 * 60 * 1000;
+    return Math.floor((toDate.getTime() - fromDate.getTime()) / msPerDay);
   }
 }

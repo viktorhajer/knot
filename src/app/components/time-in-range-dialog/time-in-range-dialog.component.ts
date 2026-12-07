@@ -2,6 +2,7 @@ import { ChangeDetectorRef, Component, computed, ElementRef, inject, OnDestroy, 
 import { FormsModule } from '@angular/forms';
 import { ArcElement, Chart, PieController, Tooltip } from 'chart.js';
 import { DailyRecord } from '../../models/daily-record.model';
+import { DEFAULT_TIR_LOWER_BOUND, DEFAULT_TIR_UPPER_BOUND } from '../../constant';
 import { destroyAfterDialogClose } from '../glucose-risk-zones/destroy-after-dialog-close';
 import { timeInRange } from './time-in-range';
 
@@ -21,8 +22,8 @@ export class TimeInRangeDialogComponent implements OnDestroy {
   private readonly percentageFormat = new Intl.NumberFormat('hu-HU', { maximumFractionDigits: 1 });
   private chart: Chart<'pie', number[]> | undefined;
 
-  protected readonly lower = signal<number | null>(3.9);
-  protected readonly upper = signal<number | null>(7.8);
+  protected readonly lower = signal<number | null>(DEFAULT_TIR_LOWER_BOUND);
+  protected readonly upper = signal<number | null>(DEFAULT_TIR_UPPER_BOUND);
   protected readonly invalidRange = computed(() => {
     const lower = this.lower();
     const upper = this.upper();
@@ -41,8 +42,10 @@ export class TimeInRangeDialogComponent implements OnDestroy {
   });
   protected readonly hasMeasurements = computed(() => this.levels().length > 0);
 
-  open(records: DailyRecord[]): void {
+  open(records: DailyRecord[], lowerBound = DEFAULT_TIR_LOWER_BOUND, upperBound = DEFAULT_TIR_UPPER_BOUND): void {
     this.destroyChart();
+    this.lower.set(lowerBound);
+    this.upper.set(upperBound);
     this.levels.set(records.flatMap((record) => record.bloodGlucoseMeasurements.map((measurement) => measurement.glucoseLevel)));
     this.changeDetector.detectChanges();
     this.dialog().nativeElement.showModal();

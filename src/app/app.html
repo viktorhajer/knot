@@ -16,13 +16,16 @@
         <button type="button" class="icon-button" aria-label="Alaphelyzet" title="Alaphelyzet" (click)="dateFrom.set(''); dateTo.set('')">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></svg>
         </button>
+        <button type="button" class="icon-button" aria-label="Beállítások" title="Beállítások" (click)="openSettingsDialog()">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg>
+        </button>
         <button type="button" class="icon-button" aria-label="Report készítése" title="Report készítése" [disabled]="invalidDateRange() || !filteredRecords().length" (click)="reportDialog.open(filteredRecords(), dateFrom(), dateTo())">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h9l5 5v13H5z" /><path d="M14 3v5h5M8 12h8M8 16h8" /></svg>
         </button>
         <button type="button" class="icon-button" aria-label="Vércukorszint összehasonlítása" title="Vércukorszint összehasonlítása" [disabled]="invalidDateRange() || !filteredRecords().length" (click)="compareDialog.open(filteredRecords(), dateFrom(), dateTo())">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18" /><path d="m6 15 4-5 4 3 6-7" /><path d="m6 18 4-3 4 3 6-4" /></svg>
         </button>
-        <button type="button" class="icon-button" aria-label="Cél tartományban eltöltött idő" title="Cél tartományban eltöltött idő" [disabled]="invalidDateRange() || !filteredRecords().length" (click)="tirDialog.open(filteredRecords())">
+        <button type="button" class="icon-button" aria-label="Cél tartományban eltöltött idő" title="Cél tartományban eltöltött idő" [disabled]="invalidDateRange() || !filteredRecords().length" (click)="tirDialog.open(filteredRecords(), tirLowerBound(), tirUpperBound())">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3a9 9 0 1 0 10 10H11z" /><path d="M15 3a9 9 0 0 1 6 6h-6z" /></svg>
         </button>
         <button type="button" class="icon-button view-toggle" aria-label="Egyszerűsített táblázatnézet" title="Egyszerűsített táblázatnézet" [attr.aria-pressed]="compactView()" (click)="compactView.set(!compactView())">
@@ -64,6 +67,28 @@
       <button type="button" autofocus (click)="clearAllDialog.close()">Mégse</button>
     </div>
   </dialog>
+  <dialog #settingsDialog aria-labelledby="settings-title">
+    <h2 id="settings-title">Beállítások</h2>
+    <div class="settings-fields">
+      <label for="needle-warning-days">Inzulinos toll tűcsere korlát (nap)</label>
+      <input id="needle-warning-days" #needleWarningDaysInput type="number" min="1" step="1" [value]="needleReplacementWarningDays()" />
+      <label for="needle-warning-administrations">Inzulinos toll tűcsere korlát (alkalom)</label>
+      <input id="needle-warning-administrations" #needleWarningAdministrationsInput type="number" min="1" step="1" [value]="needleReplacementWarningAdministrations()" />
+      <label for="tir-lower-bound">Vércukorszint céltartomány alsó határ (mmol/L)</label>
+      <input id="tir-lower-bound" #tirLowerBoundInput type="number" min="0" step="any" [value]="tirLowerBound()" />
+      <label for="tir-upper-bound">Vércukorszint céltartomány felső határ (mmol/L)</label>
+      <input id="tir-upper-bound" #tirUpperBoundInput type="number" min="0" step="any" [value]="tirUpperBound()" />
+      <label for="default-medicine-diary-description">Alapgyógyszer megnevezés és mennyiség</label>
+      <input id="default-medicine-diary-description" #defaultMedicineDiaryDescriptionInput type="text" [value]="defaultMedicineDiaryDescription()" />
+    </div>
+    @if (settingsError()) {
+      <p class="error" role="alert">{{ settingsError() }}</p>
+    }
+    <div class="dialog-actions">
+      <button type="button" (click)="saveSettings(needleWarningDaysInput.value, needleWarningAdministrationsInput.value, tirLowerBoundInput.value, tirUpperBoundInput.value, defaultMedicineDiaryDescriptionInput.value)">Mentés</button>
+      <button type="button" autofocus (click)="closeSettingsDialog()">Mégse</button>
+    </div>
+  </dialog>
   <dialog #warningsDialog class="warnings-dialog" aria-labelledby="warnings-title">
     <div class="dialog-header">
       <div class="warning-title">
@@ -82,7 +107,7 @@
     </div>
   </dialog>
   <app-create-data-dialog #createDialog (created)="addRecord($event)" />
-  <app-create-day-dialog #createDayDialog (created)="addRecord($event)" />
+  <app-create-day-dialog #createDayDialog [defaultMedicineDiaryDescription]="defaultMedicineDiaryDescription()" (created)="addRecord($event)" />
   <app-report-dialog #reportDialog />
   <app-glucose-compare-dialog #compareDialog />
   <app-time-in-range-dialog #tirDialog />

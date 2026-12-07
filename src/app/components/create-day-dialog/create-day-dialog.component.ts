@@ -1,6 +1,5 @@
-import { ChangeDetectorRef, Component, ElementRef, inject, output, viewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, inject, input, output, viewChild } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
-import { DEFAULT_MEDICINE_DIARY_DESCRIPTION } from '../../constant';
 import { DailyRecord } from '../../models/daily-record.model';
 import { MEASUREMENT_COLUMNS } from '../../models/measurement-columns';
 
@@ -29,6 +28,7 @@ export class CreateDayDialogComponent {
   private readonly closeConfirmDialog = viewChild.required<ElementRef<HTMLDialogElement>>('closeConfirmDialog');
   private readonly form = viewChild.required(NgForm);
   private readonly changeDetector = inject(ChangeDetectorRef);
+  readonly defaultMedicineDiaryDescription = input('');
   readonly created = output<DailyRecord>();
 
   protected date = '';
@@ -89,7 +89,7 @@ export class CreateDayDialogComponent {
     }
     row.isMedicine = isMedicine;
     if (isMedicine && !this.normalize(row.description)) {
-      row.description = DEFAULT_MEDICINE_DIARY_DESCRIPTION;
+      row.description = this.normalize(this.defaultMedicineDiaryDescription());
     }
   }
 

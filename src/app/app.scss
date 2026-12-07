@@ -178,6 +178,18 @@ dialog h2 {
   margin-top: 1rem;
 }
 
+.settings-fields {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.settings-fields input {
+  border: 1px solid var(--color-input-border);
+  border-radius: 0.3rem;
+  font: inherit;
+  padding: 0.4rem;
+}
+
 .error {
   color: var(--color-error);
   white-space: pre-line;
@@ -208,6 +220,7 @@ dialog h2 {
 .empty-state h1 {
   color: var(--color-empty-state-heading);
   font-size: 1.6rem;
+  font-weight: 400;
   margin: 0 0 0.75rem;
 }
 

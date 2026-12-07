@@ -79,9 +79,11 @@ PDF output.
 
 The pie chart button opens **Cél tartományban eltöltött idő (Time in Range - TIR)**.
 It reports the percentage of glucose measurements in the filtered records
-within editable inclusive bounds (initially 3.9–7.8 mmol/L), including
+within editable inclusive bounds, including
 measurements not classified into a table column. This measurement-based
-percentage is not an estimate of actual time spent in range.
+percentage is not an estimate of actual time spent in range. The default
+range is 3.9–7.8 mmol/L, can be changed in **Beállítások**, and is persisted
+in browser local storage.
 
 When there are no records, use the centered **Import** and **Add data** buttons
 to get started. Date filters and the full toolbar appear when records exist.
@@ -94,6 +96,9 @@ other meals, the relation can be "Előtte" or "Utána"; changing from bedtime
 to another meal selects "Előtte". Meals, medicines and insulin
 administrations are displayed together in chronological order in the
 "Napló" column; medicine descriptions are prefixed with "Gyógyszer: ".
+In **Nap rögzítése**, setting a diary row to **Gyógyszer?** can auto-fill the
+description from **Beállítások**. The default medicine text is empty and is
+persisted in browser local storage.
 The history column is 450 pixels wide. When a row has more than two history
 entries, it initially shows the first two; use **Továbbiak megjelenítése**
 and **Összecsukás** to expand or collapse that row.

@@ -2,9 +2,9 @@ import { Injectable } from '@angular/core';
 import { parse, unparse } from 'papaparse';
 import {
   BloodGlucoseMeasurement,
+  DiaryEntry,
   DailyRecord,
   InsulinAdministration,
-  Meal,
   Medicine,
 } from '../models/daily-record.model';
 
@@ -18,14 +18,13 @@ export class DailyRecordCsvService {
     const escape = (value: string) => value.replace(/\\/g, '\\\\').replace(/\|/g, '\\|');
     const prefix = (description: string) => /[\\|]/.test(description) ? '!' : '';
     return unparse(records.map((record) => [
-      record.date,
+      `${record.date}${record.needleReplaced ? 'x' : ''}`,
       record.bloodGlucoseMeasurements.map((measurement) =>
         `${measurement.time}-${measurement.meal}-${measurement.mealRelation}-${measurement.glucoseLevel}`,
       ).join('|'),
       record.insulinAdministrations.map((administration) => administration.time).join('|'),
-      record.meals.map((meal) => meal.carbohydrates === undefined
-        ? `${prefix(meal.description)}${meal.time}--${escape(meal.description)}`
-        : `${prefix(meal.description)}${meal.time}-${meal.carbohydrates} ${escape(meal.description)}`).join('|'),
+      record.diaryEntries.map((entry) =>
+        `${prefix(entry.description)}${entry.time} ${escape(entry.description)}`).join('|'),
       record.medicines.map((medicine) =>
         `${prefix(medicine.description)}${medicine.time} ${escape(medicine.description)}`).join('|'),
     ]), { delimiter: ';', newline: '\r\n' });
@@ -48,19 +47,22 @@ export class DailyRecordCsvService {
         throw new Error(`Row ${rowNumber}: expected 4 fields or 5 fields, got ${row.length}`);
       }
 
-      const date = row[0].trim();
+      const rawDate = row[0].trim();
+      const needleReplaced = rawDate.endsWith('x');
+      const date = needleReplaced ? rawDate.slice(0, -1).trimEnd() : rawDate;
       this.validateDate(date, rowNumber);
 
       return {
         date,
+        needleReplaced,
         bloodGlucoseMeasurements: this.parseEntries(row[1], rowNumber, 'blood glucose', (entry) =>
           this.parseBloodGlucose(entry, rowNumber),
         ),
         insulinAdministrations: this.parseEntries(row[2], rowNumber, 'insulin', (entry) => ({
           time: this.parseTime(entry, rowNumber),
         } satisfies InsulinAdministration)),
-        meals: this.parseEntries(row[3], rowNumber, 'meal', (entry) =>
-          this.parseMeal(entry, rowNumber),
+        diaryEntries: this.parseEntries(row[3], rowNumber, 'diary entry', (entry) =>
+          this.parseDiaryEntry(entry, rowNumber),
         ),
         medicines: this.parseEntries(row[4] ?? '', rowNumber, 'medicine', (entry) =>
           this.parseMedicine(entry, rowNumber),
@@ -84,7 +86,7 @@ export class DailyRecordCsvService {
     let escaped = false;
     for (let i = 0; i < field.length; i++) {
       const character = field[i];
-      if ((label === 'meal' || label === 'medicine') && character === '!' && !value.trim()) {
+      if ((label === 'diary entry' || label === 'medicine') && character === '!' && !value.trim()) {
         escaped = true;
       } else if (escaped && character === '\\' &&
           (field[i + 1] === '\\' || field[i + 1] === '|')) {
@@ -121,20 +123,15 @@ export class DailyRecordCsvService {
     };
   }
 
-  private parseMeal(entry: string, row: number): Meal {
-    const withoutCarbohydrates = /^(\d{1,2}:\d{2})\s*--([\s\S]+)$/.exec(entry);
-    if (withoutCarbohydrates && withoutCarbohydrates[2].trim()) {
-      return { time: this.parseTime(withoutCarbohydrates[1], row), description: withoutCarbohydrates[2].trim() };
-    }
-    const match = /^(\d{1,2}:\d{2})\s*-\s*(\d+(?:[.,]\d+)?(?:e[+-]?\d+)?)\s+([\s\S]+)$/i.exec(entry);
-    if (!match || !match[3].trim()) {
-      throw new Error(`Row ${row}: invalid meal entry "${entry}"`);
+  private parseDiaryEntry(entry: string, row: number): DiaryEntry {
+    const match = /^(\d{1,2}:\d{2})\s+([\s\S]+)$/.exec(entry);
+    if (!match || !match[2].trim()) {
+      throw new Error(`Row ${row}: invalid diary entry "${entry}"`);
     }
 
     return {
       time: this.parseTime(match[1], row),
-      carbohydrates: this.parseNumber(match[2], row),
-      description: match[3].trim(),
+      description: match[2].trim(),
     };
   }
 

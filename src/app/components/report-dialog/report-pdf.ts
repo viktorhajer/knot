@@ -1,7 +1,7 @@
 import type { Content, TDocumentDefinitions } from 'pdfmake/interfaces';
 import type { DailyRecord } from '../../models/daily-record.model';
 import { MEASUREMENT_COLUMNS, measurementColumnIndex } from '../../models/measurement-columns';
-import { buildDailyLogEntries, describeMeasurement, sortedMeasurements } from '../glucose-chart-dialog/daily-log';
+import { buildDailyLogEntries, sortedMeasurements } from '../glucose-chart-dialog/daily-log';
 import { comparisonDays } from '../glucose-compare-dialog/glucose-comparison';
 
 export interface TimeInRangeSummary {
@@ -57,29 +57,30 @@ export function reportDocument(data: ReportPdfData): TDocumentDefinitions {
   }
 
   content.push({ text: 'Táblázat (egyszerűsített nézet)', style: 'heading' });
-  const tableBody: (string | { text: string; bold: true })[][] = [[
-    'Dátum',
-    ...MEASUREMENT_COLUMNS.map((column) => column.title),
-  ]];
+  const tableBody: (string | { text: string; bold: true })[][] = [
+    ['Dátum', ...MEASUREMENT_COLUMNS.map((column) => column.title)],
+  ];
   const totals = MEASUREMENT_COLUMNS.map(() => ({ sum: 0, count: 0 }));
   for (const record of sortedRecords) {
     const measurementsByColumn = MEASUREMENT_COLUMNS.map(() => [] as string[]);
     for (const measurement of sortedMeasurements(record.bloodGlucoseMeasurements)) {
       const index = measurementColumnIndex(measurement);
       if (index < 0) continue;
-      measurementsByColumn[index].push(`${numberFormat.format(measurement.glucoseLevel)} (${measurement.time})`);
+      measurementsByColumn[index].push(
+        `${numberFormat.format(measurement.glucoseLevel)} (${measurement.time})`,
+      );
       totals[index].sum += measurement.glucoseLevel;
       totals[index].count++;
     }
     tableBody.push([
       record.date,
-      ...measurementsByColumn.map((values) => values.length ? values.join('\n') : '–'),
+      ...measurementsByColumn.map((values) => (values.length ? values.join('\n') : '–')),
     ]);
   }
   if (data.includeAverages) {
     tableBody.push([
       { text: 'Átlag (mmol/L)', bold: true },
-      ...totals.map(({ sum, count }) => count ? averageFormat.format(sum / count) : '–'),
+      ...totals.map(({ sum, count }) => (count ? averageFormat.format(sum / count) : '–')),
     ]);
   }
   content.push({
@@ -95,12 +96,23 @@ export function reportDocument(data: ReportPdfData): TDocumentDefinitions {
   if (data.includeTimeInRangeChart) {
     content.push({ text: 'Cél tartományban eltöltött idő diagram (TIR)', style: 'heading' });
     if (data.timeInRangeSummary) {
-      content.push({ text: `Céltartomány: ${numberFormat.format(data.timeInRangeSummary.lower)}–${numberFormat.format(data.timeInRangeSummary.upper)} mmol/L; ${data.timeInRangeSummary.inRange} / ${data.timeInRangeSummary.total} mérés (${averageFormat.format(data.timeInRangeSummary.percentage)}%)`, margin: [0, 0, 0, 4] });
+      content.push({
+        text: `Céltartomány: ${numberFormat.format(data.timeInRangeSummary.lower)}–${numberFormat.format(data.timeInRangeSummary.upper)} mmol/L; ${data.timeInRangeSummary.inRange} / ${data.timeInRangeSummary.total} mérés (${averageFormat.format(data.timeInRangeSummary.percentage)}%)`,
+        margin: [0, 0, 0, 4],
+      });
     }
     if (data.timeInRangeChartImage) {
-      content.push({ image: data.timeInRangeChartImage, fit: [220, 220], alignment: 'center', margin: [0, 0, 0, 8] });
+      content.push({
+        image: data.timeInRangeChartImage,
+        fit: [220, 220],
+        alignment: 'center',
+        margin: [0, 0, 0, 8],
+      });
     } else {
-      content.push({ text: 'A kiválasztott időszakban nincs vércukormérés.', margin: [0, 0, 0, 8] });
+      content.push({
+        text: 'A kiválasztott időszakban nincs vércukormérés.',
+        margin: [0, 0, 0, 8],
+      });
     }
   }
 
@@ -112,17 +124,27 @@ export function reportDocument(data: ReportPdfData): TDocumentDefinitions {
     content.push({ text: 'Napló (napokra bontva)', style: 'heading' });
     for (const [date, records] of grouped.entries()) {
       const measurements = records.flatMap((record) => record.bloodGlucoseMeasurements);
-      const meals = records.flatMap((record) => record.meals);
+      const diaryEntries = records.flatMap((record) => record.diaryEntries);
       const insulin = records.flatMap((record) => record.insulinAdministrations);
       const medicines = records.flatMap((record) => record.medicines);
-      const entries = buildDailyLogEntries(measurements, meals, insulin, medicines, numberFormat);
+      const entries = buildDailyLogEntries(
+        measurements,
+        diaryEntries,
+        insulin,
+        medicines,
+        numberFormat,
+      );
       content.push({ text: date, style: 'subheading' });
       if (!entries.length) {
         content.push({ text: 'Ezen a napon nincs naplóbejegyzés.', margin: [0, 0, 0, 6] });
         continue;
       }
       for (const entry of entries) {
-        content.push({ text: `${entry.time}  –  ${entry.description}`, color: entry.color, margin: [0, 0, 0, 3] });
+        content.push({
+          text: `${entry.time}  –  ${entry.description}`,
+          color: entry.color,
+          margin: [0, 0, 0, 3],
+        });
       }
       content.push({ text: '' });
     }

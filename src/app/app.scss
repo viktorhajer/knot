@@ -71,7 +71,16 @@ button:disabled {
   width: 1.2rem;
 }
 
-.view-toggle[aria-pressed="true"] {
+.action-icon-button {
+  padding: 0.5rem;
+}
+
+.action-with-label {
+  gap: 0.4rem;
+}
+
+.view-toggle[aria-pressed="true"],
+.extreme-toggle[aria-pressed="true"] {
   outline: 2px solid var(--color-button-text);
   outline-offset: -3px;
 }

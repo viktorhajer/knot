@@ -8,7 +8,7 @@ import {
   Tooltip,
   type Plugin,
 } from 'chart.js';
-import { BloodGlucoseMeasurement, DailyRecord, InsulinAdministration, Meal, Medicine } from '../../models/daily-record.model';
+import { BloodGlucoseMeasurement, DailyRecord, DiaryEntry, InsulinAdministration, Medicine } from '../../models/daily-record.model';
 import { GlucoseRiskZonesComponent } from '../glucose-risk-zones/glucose-risk-zones.component';
 import { createGlucoseRiskZones } from '../glucose-risk-zones/glucose-risk-zones';
 import { destroyAfterDialogClose } from '../glucose-risk-zones/destroy-after-dialog-close';
@@ -34,7 +34,7 @@ export class GlucoseChartDialogComponent implements OnDestroy {
   protected measurements: BloodGlucoseMeasurement[] = [];
   protected insulinAdministrations: InsulinAdministration[] = [];
   protected medicines: Medicine[] = [];
-  protected meals: Meal[] = [];
+  protected diaryEntries: DiaryEntry[] = [];
   protected minimum = '';
   protected maximum = '';
   protected average = '';
@@ -55,8 +55,8 @@ export class GlucoseChartDialogComponent implements OnDestroy {
     this.medicines = dailyRecords
       .flatMap((record) => record.medicines)
       .sort((a, b) => this.minutes(a.time) - this.minutes(b.time));
-    this.meals = dailyRecords
-      .flatMap((record) => record.meals)
+    this.diaryEntries = dailyRecords
+      .flatMap((record) => record.diaryEntries)
       .sort((a, b) => this.minutes(a.time) - this.minutes(b.time));
     if (this.measurements.length) {
       const levels = this.measurements.map((measurement) => measurement.glucoseLevel);
@@ -66,7 +66,7 @@ export class GlucoseChartDialogComponent implements OnDestroy {
     }
     this.changeDetector.detectChanges();
     this.dialog().nativeElement.showModal();
-    if (this.measurements.length || this.insulinAdministrations.length || this.medicines.length || this.meals.length) {
+    if (this.measurements.length || this.insulinAdministrations.length || this.medicines.length || this.diaryEntries.length) {
       this.createChart();
     }
   }
@@ -87,7 +87,7 @@ export class GlucoseChartDialogComponent implements OnDestroy {
         chartImage,
         measurements: [...this.measurements],
         insulinAdministrations: [...this.insulinAdministrations],
-        meals: [...this.meals],
+        diaryEntries: [...this.diaryEntries],
         medicines: [...this.medicines],
       });
     } catch (error) {
@@ -129,7 +129,7 @@ export class GlucoseChartDialogComponent implements OnDestroy {
     const mealColor = colors.getPropertyValue('--color-chart-meal').trim();
     const textColor = colors.getPropertyValue('--color-chart-text').trim();
     const gridColor = colors.getPropertyValue('--color-chart-grid').trim();
-    const eventTimes = [...this.insulinAdministrations, ...this.medicines, ...this.meals]
+    const eventTimes = [...this.insulinAdministrations, ...this.medicines, ...this.diaryEntries]
       .map((event) => this.minutes(event.time) / 60);
     const measurementTimes = this.measurements.map((measurement) => this.minutes(measurement.time) / 60);
     const minTime = measurementTimes.length
@@ -200,9 +200,9 @@ export class GlucoseChartDialogComponent implements OnDestroy {
           pointHoverRadius: 7,
           showLine: false,
         }, {
-          label: 'Étkezés',
-          data: this.meals.map((meal) => ({
-            x: this.minutes(meal.time) / 60,
+          label: 'Naplóbejegyzés',
+          data: this.diaryEntries.map((entry) => ({
+            x: this.minutes(entry.time) / 60,
             y: 0.3,
           })),
           yAxisID: 'events',
@@ -227,7 +227,7 @@ export class GlucoseChartDialogComponent implements OnDestroy {
                 if (datasetIndex === 0) return this.measurements[dataIndex].time;
                 if (datasetIndex === 1) return this.insulinAdministrations[dataIndex].time;
                 if (datasetIndex === 2) return this.medicines[dataIndex].time;
-                return this.meals[dataIndex].time;
+                return this.diaryEntries[dataIndex].time;
               },
               label: (item) => {
                 if (item.datasetIndex === 0) {
@@ -235,11 +235,8 @@ export class GlucoseChartDialogComponent implements OnDestroy {
                 }
                 if (item.datasetIndex === 1) return 'Inzulin';
                 if (item.datasetIndex === 2) return `Gyógyszer: ${this.medicines[item.dataIndex].description}`;
-                const meal = this.meals[item.dataIndex];
-                const carbohydrates = meal.carbohydrates === undefined
-                  ? ''
-                  : ` (${this.valueFormat.format(meal.carbohydrates)} g szénhidrát)`;
-                return `Étkezés: ${meal.description}${carbohydrates}`;
+                const entry = this.diaryEntries[item.dataIndex];
+                return `Naplóbejegyzés: ${entry.description}`;
               },
             },
           },

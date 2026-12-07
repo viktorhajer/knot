@@ -21,7 +21,7 @@ const emptyData = {
   chartImage: null,
   measurements: [],
   insulinAdministrations: [],
-  meals: [],
+  diaryEntries: [],
   medicines: [],
 };
 
@@ -29,7 +29,7 @@ test('includes all measurements and chronological history, including unclassifie
   const doc = dailyChartDocument({
     ...emptyData,
     measurements: [measurement('12:00', '?', '', 8), measurement('8:00', 'r', 'AC', 5.5)],
-    meals: [{ time: '10:00', description: 'Őszibarack', carbohydrates: 20 }],
+    diaryEntries: [{ time: '10:00', description: 'Őszibarack' }],
     insulinAdministrations: [{ time: '7:00' }],
     medicines: [{ time: '11:00', description: 'Gyógyszer' }],
   });
@@ -38,7 +38,6 @@ test('includes all measurements and chronological history, including unclassifie
   assert.ok(texts.some((text) => text.includes('12:00') && text.includes('Nem besorolható')));
   assert.ok(texts.findIndex((text) => text.includes('Inzulin beadása')) < texts.findIndex((text) => text.includes('Őszibarack')));
   assert.ok(texts.findIndex((text) => text.includes('Őszibarack')) < texts.findIndex((text) => text.includes('Gyógyszer:')));
-  assert.ok(texts.some((text) => text.includes('20 g szénhidrát')));
   const coloredHistory = doc.content
     .filter((item) => typeof item.text === 'string' && item.text.includes(' – '))
     .map((item) => ({ text: item.text, color: item.color ?? null }));
@@ -54,7 +53,7 @@ test('creates a multipage PDF with unicode text and an image', async () => {
   const doc = dailyChartDocument({
     ...emptyData,
     chartImage,
-    meals: Array.from({ length: 200 }, (_, index) => ({ time: '12:00', description: `Étel ${index}` })),
+    diaryEntries: Array.from({ length: 200 }, (_, index) => ({ time: '12:00', description: `Étel ${index}` })),
   });
   assert.ok(doc.content.some((item) => item.image === chartImage));
   const buffer = await new Promise((resolve) => pdfMake.createPdf(doc, undefined, undefined, fonts).getBuffer(resolve));

@@ -1,6 +1,6 @@
 import { ChangeDetectorRef, Component, ElementRef, inject, output, viewChild } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
-import { MealChange, MealSelection, MedicineChange, MedicineSelection } from '../../models/daily-record.model';
+import { DiaryEntryChange, DiaryEntrySelection, MedicineChange, MedicineSelection } from '../../models/daily-record.model';
 
 @Component({
   selector: 'app-edit-meal-dialog',
@@ -12,17 +12,17 @@ export class EditMealDialogComponent {
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private readonly form = viewChild.required(NgForm);
   private readonly changeDetector = inject(ChangeDetectorRef);
-  private selection!: MealSelection | MedicineSelection;
-  readonly changed = output<MealChange>();
+  private selection!: DiaryEntrySelection | MedicineSelection;
+  readonly changed = output<DiaryEntryChange>();
   readonly medicineChanged = output<MedicineChange>();
 
   protected time = '';
   protected description = '';
   protected descriptionError = false;
 
-  open(selection: MealSelection | MedicineSelection): void {
+  open(selection: DiaryEntrySelection | MedicineSelection): void {
     this.selection = selection;
-    const entry = 'meal' in selection ? selection.meal : selection.medicine;
+    const entry = 'diaryEntry' in selection ? selection.diaryEntry : selection.medicine;
     const [hour, minute] = entry.time.split(':');
     this.time = `${hour.padStart(2, '0')}:${minute}`;
     this.description = entry.description;
@@ -43,8 +43,8 @@ export class EditMealDialogComponent {
     }
     const selection = this.selection;
     const fields = { time: this.time, description: this.description.trim() };
-    if ('meal' in selection) {
-      this.changed.emit({ selection, meal: { ...selection.meal, ...fields } });
+    if ('diaryEntry' in selection) {
+      this.changed.emit({ selection, diaryEntry: { ...selection.diaryEntry, ...fields } });
     } else {
       this.medicineChanged.emit({ selection, medicine: { ...selection.medicine, ...fields } });
     }
@@ -53,8 +53,8 @@ export class EditMealDialogComponent {
 
   protected delete(): void {
     const selection = this.selection;
-    if ('meal' in selection) {
-      this.changed.emit({ selection, meal: null });
+    if ('diaryEntry' in selection) {
+      this.changed.emit({ selection, diaryEntry: null });
     } else {
       this.medicineChanged.emit({ selection, medicine: null });
     }

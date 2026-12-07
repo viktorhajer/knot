@@ -6,10 +6,10 @@
   <form #form="ngForm" ngNativeValidate (ngSubmit)="save(form)">
     <label for="edit-meal-time">Időpont</label>
     <input id="edit-meal-time" name="time" type="time" [(ngModel)]="time" required />
-    <label for="edit-meal-description">Leírás</label>
+    <label for="edit-meal-description">Bejegyzés</label>
     <input id="edit-meal-description" name="description" type="text" [(ngModel)]="description" required />
     @if (descriptionError) {
-      <p class="error" role="alert">A leírás nem lehet üres.</p>
+      <p class="error" role="alert">A bejegyzés nem lehet üres.</p>
     }
     <div class="dialog-actions">
       <button type="submit">Mentés</button>

@@ -1,4 +1,4 @@
-import type { BloodGlucoseMeasurement, InsulinAdministration, Meal, Medicine } from '../../models/daily-record.model';
+import type { BloodGlucoseMeasurement, DiaryEntry, InsulinAdministration, Medicine } from '../../models/daily-record.model';
 import { MEASUREMENT_COLUMNS, measurementColumnIndex } from '../../models/measurement-columns';
 
 export interface DailyLogEntry {
@@ -29,7 +29,7 @@ export function sortedMeasurements(measurements: BloodGlucoseMeasurement[]): Blo
 
 export function buildDailyLogEntries(
   measurements: BloodGlucoseMeasurement[],
-  meals: Meal[],
+  diaryEntries: DiaryEntry[],
   insulinAdministrations: InsulinAdministration[],
   medicines: Medicine[],
   numberFormat: Intl.NumberFormat,
@@ -40,9 +40,9 @@ export function buildDailyLogEntries(
       description: `Vércukormérés: ${describeMeasurement(measurement, numberFormat)}`,
       color: GLUCOSE_ENTRY_COLOR,
     })),
-    ...meals.map((meal) => ({
-      time: meal.time,
-      description: `Étkezés: ${meal.description}${meal.carbohydrates === undefined ? '' : ` (${numberFormat.format(meal.carbohydrates)} g szénhidrát)`}`,
+    ...diaryEntries.map((entry) => ({
+      time: entry.time,
+      description: `Naplóbejegyzés: ${entry.description}`,
     })),
     ...insulinAdministrations.map((insulin) => ({
       time: insulin.time,

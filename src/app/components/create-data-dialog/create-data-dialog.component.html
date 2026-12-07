@@ -1,6 +1,6 @@
 <dialog #dialog aria-labelledby="create-data-title">
   <div class="dialog-header">
-    <h2 id="create-data-title">Create data</h2>
+    <h2 id="create-data-title">Rögzítés</h2>
     <button class="close-icon" type="button" aria-label="Bezárás" (click)="close()">&#215;</button>
   </div>
   <form #form="ngForm" ngNativeValidate (ngSubmit)="add(form)">
@@ -8,8 +8,8 @@
     <select id="data-type" name="type" [(ngModel)]="type">
       <option value="glucose">Vércukorszint mérés</option>
       <option value="insulin">Inzulin beadása</option>
-      <option value="meal">Étkezés hozzáadása</option>
       <option value="medicine">Gyógyszer beszedése</option>
+      <option value="diaryEntry">Naplóbejegyzés rögzítése</option>
     </select>
 
     <label for="data-date">Dátum</label>
@@ -36,11 +36,11 @@
           <option value="PC">Utána</option>
         }
       </select>
-    } @else if (type === 'meal' || type === 'medicine') {
-      <label for="meal-description">Leírás</label>
+    } @else if (type === 'diaryEntry' || type === 'medicine') {
+      <label for="meal-description">Bejegyzés</label>
       <input id="meal-description" name="description" type="text" [(ngModel)]="description" required />
       @if (descriptionError) {
-        <p class="error" role="alert">A leírás nem lehet üres.</p>
+        <p class="error" role="alert">A bejegyzés nem lehet üres.</p>
       }
     }
     <div class="dialog-actions">

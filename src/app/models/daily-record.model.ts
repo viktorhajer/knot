@@ -12,9 +12,8 @@ export interface InsulinAdministration {
   time: LocalTime;
 }
 
-export interface Meal {
+export interface DiaryEntry {
   time: LocalTime;
-  carbohydrates?: number;
   description: string;
 }
 
@@ -26,9 +25,10 @@ export interface Medicine {
 export interface DailyRecord {
   /** Calendar date in YYYY-MM-DD format. */
   date: string;
+  needleReplaced: boolean;
   bloodGlucoseMeasurements: BloodGlucoseMeasurement[];
   insulinAdministrations: InsulinAdministration[];
-  meals: Meal[];
+  diaryEntries: DiaryEntry[];
   medicines: Medicine[];
 }
 
@@ -49,15 +49,15 @@ export interface InsulinSelection {
   index: number;
 }
 
-export interface MealSelection {
+export interface DiaryEntrySelection {
   record: DailyRecord;
-  meal: Meal;
+  diaryEntry: DiaryEntry;
   index: number;
 }
 
-export interface MealChange {
-  selection: MealSelection;
-  meal: Meal | null;
+export interface DiaryEntryChange {
+  selection: DiaryEntrySelection;
+  diaryEntry: DiaryEntry | null;
 }
 
 export interface MedicineSelection {
@@ -69,4 +69,9 @@ export interface MedicineSelection {
 export interface MedicineChange {
   selection: MedicineSelection;
   medicine: Medicine | null;
+}
+
+export interface NeedleReplacementChange {
+  record: DailyRecord;
+  needleReplaced: boolean;
 }

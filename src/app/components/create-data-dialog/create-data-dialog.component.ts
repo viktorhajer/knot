@@ -2,7 +2,7 @@ import { ChangeDetectorRef, Component, ElementRef, inject, output, viewChild } f
 import { FormsModule, NgForm } from '@angular/forms';
 import { DailyRecord } from '../../models/daily-record.model';
 
-type DataType = 'glucose' | 'insulin' | 'meal' | 'medicine';
+type DataType = 'glucose' | 'insulin' | 'diaryEntry' | 'medicine';
 type MealType = 'r' | 'e' | 'v' | 'l';
 type MealRelation = 'AC' | 'PC' | '';
 
@@ -67,16 +67,17 @@ export class CreateDataDialogComponent {
   }
 
   protected add(form: NgForm): void {
-    this.descriptionError = (this.type === 'meal' || this.type === 'medicine') && !this.description.trim();
+    this.descriptionError = (this.type === 'diaryEntry' || this.type === 'medicine') && !this.description.trim();
     if (form.invalid || this.descriptionError) {
       return;
     }
 
     const record: DailyRecord = {
       date: this.date,
+      needleReplaced: false,
       bloodGlucoseMeasurements: [],
       insulinAdministrations: [],
-      meals: [],
+      diaryEntries: [],
       medicines: [],
     };
     if (this.type === 'glucose' && this.glucoseLevel !== null) {
@@ -85,8 +86,8 @@ export class CreateDataDialogComponent {
       });
     } else if (this.type === 'insulin') {
       record.insulinAdministrations.push({ time: this.time });
-    } else if (this.type === 'meal') {
-      record.meals.push({ time: this.time, description: this.description.trim() });
+    } else if (this.type === 'diaryEntry') {
+      record.diaryEntries.push({ time: this.time, description: this.description.trim() });
     } else if (this.type === 'medicine') {
       record.medicines.push({ time: this.time, description: this.description.trim() });
     } else {

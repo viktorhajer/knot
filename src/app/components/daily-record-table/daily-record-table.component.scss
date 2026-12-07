@@ -93,6 +93,12 @@ tbody tr:nth-child(even) {
   white-space: nowrap;
 }
 
+.date-content {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
 .date-button,
 .header-button {
   border: 0;
@@ -111,6 +117,41 @@ tbody tr:nth-child(even) {
 
 .date-button:focus-visible,
 .header-button:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.needle-indicator {
+  display: inline-block;
+  font-size: 0.9em;
+  line-height: 1;
+  color: #000;
+}
+
+.needle-indicator svg {
+  display: block;
+  width: 1em;
+  height: 1em;
+}
+
+.needle-toggle {
+  border: 0;
+  border-radius: 0.3rem;
+  background: transparent;
+  color: #000;
+  cursor: pointer;
+  padding: 0;
+}
+
+.needle-toggle-off {
+  opacity: 0.3;
+}
+
+.needle-toggle:hover {
+  opacity: 0.8;
+}
+
+.needle-toggle:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
@@ -135,6 +176,83 @@ tbody tr:nth-child(even) {
 
 .glucose-green {
   color: var(--color-glucose-green);
+}
+
+.glucose-extreme-max,
+.glucose-extreme-min {
+  border-radius: 0.25rem;
+  color: #000;
+  display: inline-block;
+  padding: 0 0.2rem;
+}
+
+.glucose-extreme-max {
+  background: #e8b8d7;
+}
+
+.glucose-extreme-min {
+  background: #b8e1e8;
+}
+
+.glucose-with-tooltip {
+  position: relative;
+}
+
+.measurement-events-tooltip {
+  background: #fff;
+  border: 1px solid var(--color-table-border);
+  border-radius: 0.35rem;
+  box-shadow: 0 4px 12px var(--color-table-shadow);
+  color: #000;
+  display: block;
+  left: 50%;
+  min-width: 16rem;
+  opacity: 0;
+  padding: 0.45rem 0.55rem;
+  pointer-events: none;
+  position: absolute;
+  text-align: left;
+  top: calc(100% + 0.35rem);
+  transform: translateX(-50%);
+  visibility: hidden;
+  z-index: 20;
+}
+
+.measurement-events-tooltip-edge {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+
+.measurement-events-tooltip-up {
+  bottom: calc(100% + 0.35rem);
+  top: auto;
+}
+
+.measurement-events-tooltip-item {
+  display: block;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  white-space: normal;
+}
+
+.measurement-events-tooltip-item + .measurement-events-tooltip-item {
+  margin-top: 0.2rem;
+}
+
+.measurement-events-tooltip-value {
+  border-top: 1px solid var(--color-table-border);
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 700;
+  margin-top: 0.35rem;
+  padding-top: 0.35rem;
+}
+
+.glucose-with-tooltip:hover .measurement-events-tooltip,
+.measurement:focus-visible .measurement-events-tooltip {
+  opacity: 1;
+  visibility: visible;
 }
 
 .measurement-cell-high {

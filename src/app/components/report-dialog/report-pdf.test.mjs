@@ -17,10 +17,10 @@ const { reportDocument } = await import(`data:text/javascript;base64,${Buffer.fr
 const require = createRequire(import.meta.url);
 
 const measurement = (time, meal, mealRelation, glucoseLevel) => ({ time, meal, mealRelation, glucoseLevel });
-const record = (date, bloodGlucoseMeasurements, meals = [], insulinAdministrations = [], medicines = []) => ({
+const record = (date, bloodGlucoseMeasurements, diaryEntries = [], insulinAdministrations = [], medicines = []) => ({
   date,
   bloodGlucoseMeasurements,
-  meals,
+  diaryEntries,
   insulinAdministrations,
   medicines,
 });

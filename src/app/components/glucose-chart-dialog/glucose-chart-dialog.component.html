@@ -11,18 +11,18 @@
   @if (pdfError) {
     <p class="pdf-error" role="alert">{{ pdfError }}</p>
   }
-  @if (measurements.length || insulinAdministrations.length || medicines.length || meals.length) {
+  @if (measurements.length || insulinAdministrations.length || medicines.length || diaryEntries.length) {
     <div class="chart-legend" aria-label="Diagram jelmagyarázat">
       <span><i class="legend-glucose" aria-hidden="true"></i>Vércukorszint</span>
       <span><i class="legend-insulin" aria-hidden="true"></i>Inzulin</span>
       <span><i class="legend-medicine" aria-hidden="true"></i>Gyógyszer</span>
-      <span><i class="legend-meal" aria-hidden="true"></i>Étkezés</span>
+      <span><i class="legend-meal" aria-hidden="true"></i>Naplóbejegyzés</span>
     </div>
   }
-  <div class="chart-container" [hidden]="!measurements.length && !insulinAdministrations.length && !medicines.length && !meals.length">
+  <div class="chart-container" [hidden]="!measurements.length && !insulinAdministrations.length && !medicines.length && !diaryEntries.length">
     <canvas #canvas role="img" [attr.aria-label]="'Vércukorszint alakulása: ' + date" aria-describedby="glucose-risk-zones glucose-measurements"></canvas>
   </div>
-  @if (measurements.length || insulinAdministrations.length || medicines.length || meals.length) {
+  @if (measurements.length || insulinAdministrations.length || medicines.length || diaryEntries.length) {
     <app-glucose-risk-zones id="glucose-risk-zones" />
   }
   <div id="glucose-measurements" class="visually-hidden">
@@ -35,12 +35,12 @@
     @for (medicine of medicines; track $index) {
       <span>{{ medicine.time }}: gyógyszer, {{ medicine.description }}. </span>
     }
-    @for (meal of meals; track $index) {
-      <span>{{ meal.time }}: étkezés, {{ meal.description }}@if (meal.carbohydrates !== undefined) {, {{ meal.carbohydrates }} g szénhidrát}. </span>
+    @for (entry of diaryEntries; track $index) {
+      <span>{{ entry.time }}: naplóbejegyzés, {{ entry.description }}. </span>
     }
   </div>
-  @if (insulinAdministrations.length || medicines.length || meals.length) {
-    <p>Az inzulin, a gyógyszer és az étkezés jelölése csak az időpontot mutatja, nem vércukorértéket.</p>
+  @if (insulinAdministrations.length || medicines.length || diaryEntries.length) {
+    <p>Az inzulin, a gyógyszer és a naplóbejegyzés jelölése csak az időpontot mutatja, nem vércukorértéket.</p>
   }
   <div class="statistics">
     @if (measurements.length) {

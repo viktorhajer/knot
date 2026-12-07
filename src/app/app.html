@@ -28,11 +28,20 @@
         <button type="button" class="icon-button view-toggle" aria-label="Egyszerűsített táblázatnézet" title="Egyszerűsített táblázatnézet" [attr.aria-pressed]="compactView()" (click)="compactView.set(!compactView())">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg>
         </button>
+        <button type="button" class="icon-button extreme-toggle" aria-label="Napi minimum és maximum vércukorértékek kijelölése" title="Napi minimum és maximum vércukorértékek kijelölése" [attr.aria-pressed]="highlightDailyExtremes()" (click)="highlightDailyExtremes.set(!highlightDailyExtremes())">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6" /><path d="m6 9 3-3 3 3" /><path d="M15 6v12" /><path d="m12 15 3 3 3-3" /></svg>
+        </button>
       </div>
       <div class="actions">
         <button type="button" (click)="fileInput.click()">Import</button>
         <button type="button" [disabled]="loading() || !records().length" (click)="exportData()">Export</button>
-        <button type="button" (click)="createDialog.open()">Rögzítés</button>
+        <button type="button" class="icon-button action-icon-button" aria-label="Rögzítés" title="Rögzítés" (click)="createDialog.open()">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14" /><path d="M5 12h14" /></svg>
+        </button>
+        <button type="button" class="icon-button action-with-label" aria-label="Nap rögzítése" title="Nap rögzítése">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2" /><path d="M16 2v4M8 2v4M3 10h18" /><path d="M12 13v6M9 16h6" /></svg>
+          <span>Nap rögzítése</span>
+        </button>
         <button type="button" [disabled]="!records().length" (click)="clearAllDialog.showModal()">Törlés</button>
       </div>
     </header>
@@ -69,7 +78,7 @@
     <p class="error" role="alert">A kezdő dátum nem lehet későbbi a záró dátumnál.</p>
   }
   @if (records().length) {
-    <app-daily-record-table [records]="filteredRecords()" [compactView]="compactView()" (measurementChanged)="changeMeasurement($event)" (insulinDeleted)="deleteInsulin($event)" (mealChanged)="changeMeal($event)" (medicineChanged)="changeMedicine($event)" />
+    <app-daily-record-table [records]="filteredRecords()" [compactView]="compactView()" [highlightDailyExtremes]="highlightDailyExtremes()" (measurementChanged)="changeMeasurement($event)" (insulinDeleted)="deleteInsulin($event)" (diaryEntryChanged)="changeDiaryEntry($event)" (medicineChanged)="changeMedicine($event)" (needleReplacementChanged)="changeNeedleReplacement($event)" />
     @if (!invalidDateRange() && !filteredRecords().length) {
       <p class="empty-filter" role="status">A megadott dátumtartományban nincs adat.</p>
     }

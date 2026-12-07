@@ -5,7 +5,7 @@ import { glucoseAxisBounds } from '../glucose-risk-zones/glucose-axis.ts';
 
 const measurement = (time, glucoseLevel) => ({ time, glucoseLevel, meal: '', mealRelation: '' });
 const record = (date, bloodGlucoseMeasurements) => ({
-  date, bloodGlucoseMeasurements, insulinAdministrations: [], meals: [], medicines: [],
+  date, bloodGlucoseMeasurements, insulinAdministrations: [], diaryEntries: [], medicines: [],
 });
 
 test('combines duplicate dates and sorts measurements numerically by time', () => {

@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { DailyRecordTableComponent } from './components/daily-record-table/daily-record-table.component';
-import { DailyRecord, InsulinSelection, MealChange, MeasurementChange, MedicineChange } from './models/daily-record.model';
+import { DailyRecord, DiaryEntryChange, InsulinSelection, MeasurementChange, MedicineChange, NeedleReplacementChange } from './models/daily-record.model';
 import { measurementColumnIndex } from './models/measurement-columns';
 import { DailyRecordCsvService } from './services/daily-record-csv.service';
 import { CreateDataDialogComponent } from './components/create-data-dialog/create-data-dialog.component';
@@ -32,6 +32,7 @@ export class App {
   protected readonly dateFrom = signal('');
   protected readonly dateTo = signal('');
   protected readonly compactView = signal(false);
+  protected readonly highlightDailyExtremes = signal(false);
   protected readonly invalidDateRange = computed(
     () => !!this.dateFrom() && !!this.dateTo() && this.dateFrom() > this.dateTo(),
   );
@@ -53,9 +54,10 @@ export class App {
       const existing = records[index];
       const updated: DailyRecord = {
         ...existing,
+        needleReplaced: existing.needleReplaced || record.needleReplaced,
         bloodGlucoseMeasurements: [...existing.bloodGlucoseMeasurements, ...record.bloodGlucoseMeasurements],
         insulinAdministrations: [...existing.insulinAdministrations, ...record.insulinAdministrations],
-        meals: [...existing.meals, ...record.meals],
+        diaryEntries: [...existing.diaryEntries, ...record.diaryEntries],
         medicines: [...existing.medicines, ...record.medicines],
       };
       return records.map((item, i) => i === index ? updated : item);
@@ -92,21 +94,21 @@ export class App {
     this.replaceRecord(records, recordIndex, { ...record, insulinAdministrations: administrations }, true);
   }
 
-  protected changeMeal(change: MealChange): void {
-    const { record, meal, index } = change.selection;
+  protected changeDiaryEntry(change: DiaryEntryChange): void {
+    const { record, diaryEntry, index } = change.selection;
     const records = this.records();
     const recordIndex = records.indexOf(record);
-    if (recordIndex < 0 || record.meals[index] !== meal) {
-      this.error.set('Az étkezés már nem található, a módosítás nem történt meg.');
+    if (recordIndex < 0 || record.diaryEntries[index] !== diaryEntry) {
+      this.error.set('A naplóbejegyzés már nem található, a módosítás nem történt meg.');
       return;
     }
-    const meals = [...record.meals];
-    if (change.meal) {
-      meals[index] = change.meal;
+    const diaryEntries = [...record.diaryEntries];
+    if (change.diaryEntry) {
+      diaryEntries[index] = change.diaryEntry;
     } else {
-      meals.splice(index, 1);
+      diaryEntries.splice(index, 1);
     }
-    this.replaceRecord(records, recordIndex, { ...record, meals }, !change.meal);
+    this.replaceRecord(records, recordIndex, { ...record, diaryEntries }, !change.diaryEntry);
   }
 
   protected changeMedicine(change: MedicineChange): void {
@@ -126,10 +128,20 @@ export class App {
     this.replaceRecord(records, recordIndex, { ...record, medicines }, !change.medicine);
   }
 
+  protected changeNeedleReplacement(change: NeedleReplacementChange): void {
+    const records = this.records();
+    const recordIndex = records.indexOf(change.record);
+    if (recordIndex < 0) {
+      this.error.set('A naplózott nap már nem található, a tűcsere jelölés nem módosult.');
+      return;
+    }
+    this.replaceRecord(records, recordIndex, { ...change.record, needleReplaced: change.needleReplaced }, false);
+  }
+
   private replaceRecord(records: DailyRecord[], index: number, record: DailyRecord, deleted: boolean): void {
     const updated = [...records];
     if (deleted && !record.bloodGlucoseMeasurements.length && !record.insulinAdministrations.length &&
-        !record.meals.length && !record.medicines.length) {
+        !record.diaryEntries.length && !record.medicines.length && !record.needleReplaced) {
       updated.splice(index, 1);
     } else {
       updated[index] = record;

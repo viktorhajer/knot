@@ -1,6 +1,6 @@
 import type { Content, TDocumentDefinitions } from 'pdfmake/interfaces';
 import { GLUCOSE_DANGEROUSLY_HIGH_THRESHOLD, GLUCOSE_HIGH_THRESHOLD, GLUCOSE_LOW_THRESHOLD } from '../../constant';
-import type { BloodGlucoseMeasurement, InsulinAdministration, Meal, Medicine } from '../../models/daily-record.model';
+import type { BloodGlucoseMeasurement, DiaryEntry, InsulinAdministration, Medicine } from '../../models/daily-record.model';
 import { buildDailyLogEntries, describeMeasurement, GLUCOSE_ENTRY_COLOR, INSULIN_AND_MEDICINE_ENTRY_COLOR, sortedMeasurements } from './daily-log';
 
 export interface DailyChartPdfData {
@@ -8,7 +8,7 @@ export interface DailyChartPdfData {
   chartImage: string | null;
   measurements: BloodGlucoseMeasurement[];
   insulinAdministrations: InsulinAdministration[];
-  meals: Meal[];
+  diaryEntries: DiaryEntry[];
   medicines: Medicine[];
 }
 
@@ -17,7 +17,7 @@ export function dailyChartDocument(data: DailyChartPdfData): TDocumentDefinition
   const measurements = sortedMeasurements(data.measurements);
   const history = buildDailyLogEntries(
     measurements,
-    data.meals,
+    data.diaryEntries,
     data.insulinAdministrations,
     data.medicines,
     numberFormat,
@@ -33,9 +33,9 @@ export function dailyChartDocument(data: DailyChartPdfData): TDocumentDefinition
         { text: '━ Vércukorszint  ', color: GLUCOSE_ENTRY_COLOR },
         { text: '● Inzulin  ', color: '#a64b00' },
         { text: '● Gyógyszer  ', color: INSULIN_AND_MEDICINE_ENTRY_COLOR },
-        { text: '● Étkezés', color: '#823eab' },
+        { text: '● Naplóbejegyzés', color: '#823eab' },
       ], fontSize: 9 },
-      { text: 'Az inzulin, a gyógyszer és az étkezés pontjai csak az időpontot mutatják.', fontSize: 9, margin: [0, 2, 0, 0] },
+      { text: 'Az inzulin, a gyógyszer és a naplóbejegyzés pontjai csak az időpontot mutatják.', fontSize: 9, margin: [0, 2, 0, 0] },
       { text: `Sávok (mmol/L): ${numberFormat.format(GLUCOSE_LOW_THRESHOLD)} alatt hipoglikémia veszélye; ${numberFormat.format(GLUCOSE_HIGH_THRESHOLD)}–${numberFormat.format(GLUCOSE_DANGEROUSLY_HIGH_THRESHOLD)} magas; ${numberFormat.format(GLUCOSE_DANGEROUSLY_HIGH_THRESHOLD)} felett veszélyesen magas.`, fontSize: 9, margin: [0, 2, 0, 8] },
     );
   } else {

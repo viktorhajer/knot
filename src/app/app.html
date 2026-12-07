@@ -7,54 +7,138 @@
     (change)="onFileSelected($event)"
   />
   @if (records().length) {
+    <section class="welcome" aria-labelledby="welcome-title">
+      <div class="welcome-top">
+        <div>
+          <h1 id="welcome-title">Vércukorszint napló</h1>
+          <p class="welcome-subtitle">Kövesse nyomon vércukorszintje alakulását egyszerűen és áttekinthetően.</p>
+        </div>
+        <div class="welcome-side">
+          @if (warnings().length) {
+            <button type="button" class="icon-button action-icon-button warnings-button" aria-label="Figyelmeztetések" title="Figyelmeztetések" (click)="openWarningsDialog()">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 21h20L12 3z" /><path d="M12 9v5" /><path d="M12 17h.01" /></svg>
+            </button>
+          }
+          <div class="welcome-date">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2" /><path d="M16 2v4M8 2v4M3 10h18" /></svg>
+            <span>{{ todayLabel }}</span>
+          </div>
+          <button type="button" class="icon-button action-icon-button" aria-label="Beállítások" title="Beállítások" (click)="openSettingsDialog()">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg>
+          </button>
+          <div class="actions">
+            <button type="button" class="icon-button action-icon-button" aria-label="Import" title="Import" (click)="fileInput.click()">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12" /><path d="m7 10 5 5 5-5" /><path d="M5 21h14" /></svg>
+            </button>
+            <button type="button" class="icon-button action-icon-button" aria-label="Export" title="Export" [disabled]="loading() || !records().length" (click)="exportData()">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V9" /><path d="m17 14-5-5-5 5" /><path d="M5 3h14" /></svg>
+            </button>
+            <button type="button" class="icon-button action-icon-button" aria-label="Rögzítés" title="Rögzítés" (click)="createDialog.open()">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14" /><path d="M5 12h14" /></svg>
+            </button>
+            <button type="button" class="icon-button action-icon-button" aria-label="Nap rögzítése" title="Nap rögzítése" (click)="createDayDialog.open()">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2" /><path d="M16 2v4M8 2v4M3 10h18" /><path d="M12 13v6M9 16h6" /></svg>
+            </button>
+            <button type="button" class="icon-button action-icon-button" aria-label="Táblázat törlése" title="Táblázat törlése" [disabled]="!records().length" (click)="clearAllDialog.showModal()">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18" /><path d="M8 6V4h8v2" /><path d="M19 6l-1 14H6L5 6" /><path d="M10 11v6M14 11v6" /></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="stat-cards">
+        <article class="stat-card stat-blue">
+          <span class="stat-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z" /></svg></span>
+          <div>
+            <h2>Átlag vércukorszint</h2>
+            <p class="stat-value">{{ summary().average }} <small>mmol/L</small></p>
+            <p class="stat-note">Az időszak átlaga</p>
+          </div>
+        </article>
+        <article class="stat-card stat-teal">
+          <span class="stat-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14" /><path d="m6 13 6 6 6-6" /></svg></span>
+          <div>
+            <h2>Legalacsonyabb</h2>
+            <p class="stat-value">{{ summary().min }} <small>mmol/L</small></p>
+            <p class="stat-note">Az időszak minimuma</p>
+          </div>
+        </article>
+        <article class="stat-card stat-red">
+          <span class="stat-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5" /><path d="m6 11 6-6 6 6" /></svg></span>
+          <div>
+            <h2>Legmagasabb</h2>
+            <p class="stat-value">{{ summary().max }} <small>mmol/L</small></p>
+            <p class="stat-note">Az időszak maximuma</p>
+          </div>
+        </article>
+        <article class="stat-card stat-green">
+          <span class="stat-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 17 6-6 4 4 8-8" /><path d="M15 7h6v6" /></svg></span>
+          <div>
+            <h2>Időszak</h2>
+            <p class="stat-value">{{ summary().days }} <small class="stat-unit">nap</small></p>
+            <p class="stat-note">{{ summary().period }}</p>
+          </div>
+        </article>
+        <article class="stat-card stat-purple">
+          <span class="stat-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1.5" /></svg></span>
+          <div>
+            <h2>Mérések száma</h2>
+            <p class="stat-value">{{ summary().count }}</p>
+            <p class="stat-note">Napi átlag: {{ summary().dailyAverage }} mérés</p>
+          </div>
+        </article>
+        <article class="stat-card stat-orange">
+          <span class="stat-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18" /><path d="m7 15 4-5 3 3 5-6" /></svg></span>
+          <div>
+            <h2>Időben a célban</h2>
+            <p class="stat-value">{{ summary().timeInRange === null ? '–' : summary().timeInRange + '%' }}</p>
+            <p class="stat-note">A céltartományon belüli mérések</p>
+          </div>
+        </article>
+      </div>
+    </section>
     <header class="page-header">
       <div class="date-filter" role="group" aria-label="Dátumszűrő">
-        <label for="date-from">Dátumtól</label>
-        <input id="date-from" #fromInput type="date" [value]="dateFrom()" (input)="dateFrom.set(fromInput.value)" />
-        <label for="date-to">Dátumig</label>
-        <input id="date-to" #toInput type="date" [value]="dateTo()" (input)="dateTo.set(toInput.value)" />
+        <div class="date-field">
+          <label for="date-from">Dátumtól</label>
+          <input
+            id="date-from"
+            #fromInput
+            type="date"
+            [value]="dateFrom()"
+            [class.invalid-date]="invalidDateRange()"
+            [attr.aria-invalid]="invalidDateRange()"
+            (input)="dateFrom.set(fromInput.value)"
+          />
+        </div>
+        <div class="date-field">
+          <label for="date-to">Dátumig</label>
+          <input
+            id="date-to"
+            #toInput
+            type="date"
+            [value]="dateTo()"
+            [class.invalid-date]="invalidDateRange()"
+            [attr.aria-invalid]="invalidDateRange()"
+            (input)="dateTo.set(toInput.value)"
+          />
+        </div>
         <button type="button" class="icon-button" aria-label="Alaphelyzet" title="Alaphelyzet" (click)="dateFrom.set(''); dateTo.set('')">
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></svg>
-        </button>
-        <button type="button" class="icon-button" aria-label="Beállítások" title="Beállítások" (click)="openSettingsDialog()">
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></svg><span>Alaphelyzet</span>
         </button>
         <button type="button" class="icon-button" aria-label="Report készítése" title="Report készítése" [disabled]="invalidDateRange() || !filteredRecords().length" (click)="reportDialog.open(filteredRecords(), dateFrom(), dateTo())">
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h9l5 5v13H5z" /><path d="M14 3v5h5M8 12h8M8 16h8" /></svg>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h9l5 5v13H5z" /><path d="M14 3v5h5M8 12h8M8 16h8" /></svg><span>Report</span>
         </button>
-        <button type="button" class="icon-button" aria-label="Vércukorszint összehasonlítása" title="Vércukorszint összehasonlítása" [disabled]="invalidDateRange() || !filteredRecords().length" (click)="compareDialog.open(filteredRecords(), dateFrom(), dateTo())">
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18" /><path d="m6 15 4-5 4 3 6-7" /><path d="m6 18 4-3 4 3 6-4" /></svg>
+        <button type="button" class="icon-button" aria-label="Vércukorszintek" title="Vércukorszint összehasonlítása" [disabled]="invalidDateRange() || !filteredRecords().length" (click)="compareDialog.open(filteredRecords(), dateFrom(), dateTo())">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18" /><path d="m6 15 4-5 4 3 6-7" /><path d="m6 18 4-3 4 3 6-4" /></svg><span>Vércukorszintek</span>
         </button>
-        <button type="button" class="icon-button" aria-label="Cél tartományban eltöltött idő" title="Cél tartományban eltöltött idő" [disabled]="invalidDateRange() || !filteredRecords().length" (click)="tirDialog.open(filteredRecords(), tirLowerBound(), tirUpperBound())">
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3a9 9 0 1 0 10 10H11z" /><path d="M15 3a9 9 0 0 1 6 6h-6z" /></svg>
+        <button type="button" class="icon-button" aria-label="Céltartomány" title="Céltartományban eltöltött idő" [disabled]="invalidDateRange() || !filteredRecords().length" (click)="tirDialog.open(filteredRecords(), tirLowerBound(), tirUpperBound())">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3a9 9 0 1 0 10 10H11z" /><path d="M15 3a9 9 0 0 1 6 6h-6z" /></svg><span>Céltartomány</span>
         </button>
         <button type="button" class="icon-button view-toggle" aria-label="Egyszerűsített táblázatnézet" title="Egyszerűsített táblázatnézet" [attr.aria-pressed]="compactView()" (click)="compactView.set(!compactView())">
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg><span>Nézet</span>
         </button>
         <button type="button" class="icon-button extreme-toggle" aria-label="Napi minimum és maximum vércukorértékek kijelölése" title="Napi minimum és maximum vércukorértékek kijelölése" [attr.aria-pressed]="highlightDailyExtremes()" (click)="highlightDailyExtremes.set(!highlightDailyExtremes())">
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6" /><path d="m6 9 3-3 3 3" /><path d="M15 6v12" /><path d="m12 15 3 3 3-3" /></svg>
-        </button>
-        @if (warnings().length) {
-          <button type="button" class="icon-button warnings-button" aria-label="Figyelmeztetések" title="Figyelmeztetések" (click)="openWarningsDialog()">
-            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 21h20L12 3z" /><path d="M12 9v5" /><path d="M12 17h.01" /></svg>
-          </button>
-        }
-      </div>
-      <div class="actions">
-        <button type="button" class="icon-button action-icon-button" aria-label="Import" title="Import" (click)="fileInput.click()">
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12" /><path d="m7 10 5 5 5-5" /><path d="M5 21h14" /></svg>
-        </button>
-        <button type="button" class="icon-button action-icon-button" aria-label="Export" title="Export" [disabled]="loading() || !records().length" (click)="exportData()">
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V9" /><path d="m17 14-5-5-5 5" /><path d="M5 3h14" /></svg>
-        </button>
-        <button type="button" class="icon-button action-icon-button" aria-label="Rögzítés" title="Rögzítés" (click)="createDialog.open()">
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14" /><path d="M5 12h14" /></svg>
-        </button>
-        <button type="button" class="icon-button action-icon-button" aria-label="Nap rögzítése" title="Nap rögzítése" (click)="createDayDialog.open()">
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2" /><path d="M16 2v4M8 2v4M3 10h18" /><path d="M12 13v6M9 16h6" /></svg>
-        </button>
-        <button type="button" class="icon-button action-icon-button" aria-label="Táblázat törlése" title="Táblázat törlése" [disabled]="!records().length" (click)="clearAllDialog.showModal()">
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18" /><path d="M8 6V4h8v2" /><path d="M19 6l-1 14H6L5 6" /><path d="M10 11v6M14 11v6" /></svg>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6" /><path d="m6 9 3-3 3 3" /><path d="M15 6v12" /><path d="m12 15 3 3 3-3" /></svg><span>Napi min-max</span>
         </button>
       </div>
     </header>
@@ -80,12 +164,14 @@
       <input id="tir-upper-bound" #tirUpperBoundInput type="number" min="0" step="any" [value]="tirUpperBound()" />
       <label for="default-medicine-diary-description">Alapgyógyszer megnevezés és mennyiség</label>
       <input id="default-medicine-diary-description" #defaultMedicineDiaryDescriptionInput type="text" [value]="defaultMedicineDiaryDescription()" />
+      <label for="default-date-filter-last-days">Alapértelmezett dátumszűrő (utolsó ennyi nap)</label>
+      <input id="default-date-filter-last-days" #defaultDateFilterLastDaysInput type="number" min="1" step="1" [value]="defaultDateFilterLastDays()" />
     </div>
     @if (settingsError()) {
       <p class="error" role="alert">{{ settingsError() }}</p>
     }
     <div class="dialog-actions">
-      <button type="button" (click)="saveSettings(needleWarningDaysInput.value, needleWarningAdministrationsInput.value, tirLowerBoundInput.value, tirUpperBoundInput.value, defaultMedicineDiaryDescriptionInput.value)">Mentés</button>
+      <button type="button" (click)="saveSettings(needleWarningDaysInput.value, needleWarningAdministrationsInput.value, tirLowerBoundInput.value, tirUpperBoundInput.value, defaultMedicineDiaryDescriptionInput.value, defaultDateFilterLastDaysInput.value)">Mentés</button>
       <button type="button" autofocus (click)="closeSettingsDialog()">Mégse</button>
     </div>
   </dialog>
@@ -127,23 +213,49 @@
       </ul>
     </div>
   }
-  @if (records().length && invalidDateRange()) {
-    <p class="error" role="alert">A kezdő dátum nem lehet későbbi a záró dátumnál.</p>
-  }
   @if (records().length) {
-    <app-daily-record-table [records]="filteredRecords()" [compactView]="compactView()" [highlightDailyExtremes]="highlightDailyExtremes()" (measurementChanged)="changeMeasurement($event)" (insulinDeleted)="deleteInsulin($event)" (diaryEntryChanged)="changeDiaryEntry($event)" (medicineChanged)="changeMedicine($event)" (needleReplacementChanged)="changeNeedleReplacement($event)" />
-    @if (!invalidDateRange() && !filteredRecords().length) {
-      <p class="empty-filter" role="status">A megadott dátumtartományban nincs adat.</p>
+    @if (filteredRecords().length) {
+      <app-daily-record-table [records]="filteredRecords()" [compactView]="compactView()" [highlightDailyExtremes]="highlightDailyExtremes()" (measurementChanged)="changeMeasurement($event)" (insulinDeleted)="deleteInsulin($event)" (diaryEntryChanged)="changeDiaryEntry($event)" (medicineChanged)="changeMedicine($event)" (needleReplacementChanged)="changeNeedleReplacement($event)" />
+    } @else if (!invalidDateRange()) {
+      <section class="filtered-empty-state" role="status" aria-labelledby="filtered-empty-title">
+        <h2 id="filtered-empty-title">Nincs találat a szűrésre</h2>
+        <p>A kiválasztott dátumtartományra nincs megjeleníthető adat. Módosítsa a szűrőt, vagy állítsa vissza alaphelyzetre.</p>
+      </section>
     }
   } @else {
     <section class="empty-state" aria-labelledby="empty-state-title">
       <div class="empty-state-content">
+        <div class="empty-state-icon-wrap" aria-hidden="true">
+          <div class="empty-state-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4" /><path d="m7 9 5-5 5 5" /><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4" /></svg>
+          </div>
+          <svg class="empty-state-sparkles" viewBox="0 0 28 28" fill="currentColor"><path d="M7 2l1.2 3.8L12 7l-3.8 1.2L7 12l-1.2-3.8L2 7l3.8-1.2L7 2Zm13 5 1 3 3 1-3 1-1 3-1-3-3-1 3-1 1-3Zm-3 10 .8 2.4L20 20l-2.2.6L17 23l-.8-2.4L14 20l2.2-.6.8-2.4Z" /></svg>
+        </div>
         <h1 id="empty-state-title">Még nincs adat a rendszerben</h1>
         <p>Kezdje el a napló vezetését egy meglévő fájl importálásával, vagy adjon hozzá új adatot kézzel.</p>
+        <div class="empty-state-divider" aria-hidden="true"></div>
         <div class="empty-state-actions">
-          <button type="button" (click)="fileInput.click()">Import</button>
-          <button type="button" (click)="createDialog.open()">Rögzítés</button>
-          <button type="button" (click)="createDayDialog.open()">Nap rögzítése</button>
+          <button type="button" class="empty-state-action-button" (click)="fileInput.click()">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12" /><path d="m7 10 5 5 5-5" /><path d="M5 21h14" /></svg>
+            <span>Import</span>
+          </button>
+          <button type="button" class="empty-state-action-button" (click)="createDialog.open()">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m3 21 3.8-1 11-11a2.1 2.1 0 1 0-3-3l-11 11L3 21Z" /><path d="m14.8 6.2 3 3" /></svg>
+            <span>Rögzítés</span>
+          </button>
+          <button type="button" class="empty-state-action-button" (click)="createDayDialog.open()">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M8 2v4M16 2v4M3 10h18" /></svg>
+            <span>Nap rögzítése</span>
+          </button>
+        </div>
+        <div class="empty-state-privacy" role="note" aria-label="Adatkezelési tájékoztató">
+          <span class="empty-state-privacy-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v6c0 5 3.5 8.7 7 9 3.5-.3 7-4 7-9V6l-7-3Z" /><path d="m9.5 12 1.8 1.8L14.8 10" /></svg>
+          </span>
+          <div>
+            <h2>Biztonságos és privát</h2>
+            <p>Az adatai csak az Ön eszközén tárolódnak, és nem kerülnek megosztásra.</p>
+          </div>
         </div>
       </div>
     </section>

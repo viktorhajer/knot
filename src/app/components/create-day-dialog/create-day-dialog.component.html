@@ -50,12 +50,16 @@
         @for (row of diaryRows; track $index; let index = $index; let isLast = $last) {
           <div class="diary-row">
             <div class="diary-time-field">
-              <label [for]="'diary-time-' + index">Időpont</label>
-              <input [id]="'diary-time-' + index" [name]="'diaryTime' + index" type="time" [(ngModel)]="row.time" />
+              @if (index === 0) {
+                <label [for]="'diary-time-' + index">Időpont</label>
+              }
+              <input [id]="'diary-time-' + index" [name]="'diaryTime' + index" type="time" [attr.aria-label]="'Napló időpont ' + (index + 1)" [(ngModel)]="row.time" />
             </div>
             <div class="diary-description-field">
-              <label [for]="'diary-description-' + index">Bejegyzés</label>
-              <input [id]="'diary-description-' + index" [name]="'diaryDescription' + index" type="text" [(ngModel)]="row.description" />
+              @if (index === 0) {
+                <label [for]="'diary-description-' + index">Bejegyzés</label>
+              }
+              <input [id]="'diary-description-' + index" [name]="'diaryDescription' + index" type="text" [attr.aria-label]="'Napló bejegyzés ' + (index + 1)" [(ngModel)]="row.description" />
             </div>
             <label class="checkbox-label diary-medicine-field" [for]="'diary-is-medicine-' + index">
               <input [id]="'diary-is-medicine-' + index" [name]="'diaryIsMedicine' + index" type="checkbox" [ngModel]="row.isMedicine" (ngModelChange)="onDiaryMedicineChange(index, $event)" />

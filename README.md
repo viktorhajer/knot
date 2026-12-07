@@ -87,6 +87,8 @@ in browser local storage.
 
 When there are no records, use the centered **Import** and **Add data** buttons
 to get started. Date filters and the full toolbar appear when records exist.
+The default filter range is the last 5 days and can be changed in
+**Beállítások**; the selected value is persisted in browser local storage.
 Use **Add data** to add a glucose measurement, insulin administration, or
 meal or medicine manually. New entries are added to an existing record for the selected
 date, or create a new record. Manual meals do not specify carbohydrates. The

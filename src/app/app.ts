@@ -9,6 +9,7 @@ import { TimeInRangeDialogComponent } from './components/time-in-range-dialog/ti
 import { ReportDialogComponent } from './components/report-dialog/report-dialog.component';
 import { CreateDayDialogComponent } from './components/create-day-dialog/create-day-dialog.component';
 import {
+  DEFAULT_DATE_FILTER_LAST_DAYS,
   DEFAULT_MEDICINE_DIARY_DESCRIPTION,
   DEFAULT_TIR_LOWER_BOUND,
   DEFAULT_TIR_UPPER_BOUND,
@@ -34,6 +35,7 @@ export class App {
   private static readonly TIR_LOWER_BOUND_STORAGE_KEY = 'tirLowerBound';
   private static readonly TIR_UPPER_BOUND_STORAGE_KEY = 'tirUpperBound';
   private static readonly DEFAULT_MEDICINE_DIARY_DESCRIPTION_STORAGE_KEY = 'defaultMedicineDiaryDescription';
+  private static readonly DEFAULT_DATE_FILTER_LAST_DAYS_STORAGE_KEY = 'defaultDateFilterLastDays';
   private readonly csvService = inject(DailyRecordCsvService);
   private readonly warningsDialog = viewChild.required<ElementRef<HTMLDialogElement>>('warningsDialog');
   private readonly settingsDialog = viewChild.required<ElementRef<HTMLDialogElement>>('settingsDialog');
@@ -41,6 +43,7 @@ export class App {
   private pendingImports = 0;
 
   protected readonly records = signal<DailyRecord[]>([]);
+  protected readonly defaultDateFilterLastDays = signal(DEFAULT_DATE_FILTER_LAST_DAYS);
   protected readonly defaultMedicineDiaryDescription = signal(DEFAULT_MEDICINE_DIARY_DESCRIPTION);
   protected readonly tirLowerBound = signal(DEFAULT_TIR_LOWER_BOUND);
   protected readonly tirUpperBound = signal(DEFAULT_TIR_UPPER_BOUND);
@@ -56,8 +59,8 @@ export class App {
         ),
     ),
   );
-  protected readonly dateFrom = signal(this.startOfCurrentMonth());
-  protected readonly dateTo = signal('');
+  protected readonly dateFrom = signal(this.startOfLastDays(DEFAULT_DATE_FILTER_LAST_DAYS));
+  protected readonly dateTo = signal(this.todayDate());
   protected readonly compactView = signal(false);
   protected readonly highlightDailyExtremes = signal(false);
   protected readonly invalidDateRange = computed(
@@ -69,6 +72,25 @@ export class App {
       (!this.dateTo() || record.date <= this.dateTo()),
     ),
   );
+  protected readonly todayLabel = this.formatDate(this.todayDate());
+  protected readonly summary = computed(() => {
+    const records = this.filteredRecords();
+    const dates = records.map((record) => record.date).sort();
+    const levels = records.flatMap((record) => record.bloodGlucoseMeasurements.map((m) => m.glucoseLevel))
+      .filter((level) => Number.isFinite(level));
+    const inRange = levels.filter((level) => level >= this.tirLowerBound() && level <= this.tirUpperBound()).length;
+    const days = dates.length ? this.daysBetweenDates(dates[0], dates[dates.length - 1]) + 1 : 0;
+    return {
+      average: levels.length ? (levels.reduce((sum, level) => sum + level, 0) / levels.length).toFixed(2).replace('.', ',') : '–',
+      min: levels.length ? Math.min(...levels).toFixed(1).replace('.', ',') : '–',
+      max: levels.length ? Math.max(...levels).toFixed(1).replace('.', ',') : '–',
+      days,
+      period: dates.length ? `${this.formatDate(dates[0])} – ${this.formatDate(dates[dates.length - 1])}` : '–',
+      count: levels.length,
+      dailyAverage: days ? Math.round(levels.length / days) : 0,
+      timeInRange: levels.length ? Math.round((inRange / levels.length) * 100) : null,
+    };
+  });
   protected readonly error = signal('');
   protected readonly loading = signal(false);
   protected readonly warnings = computed<WarningItem[]>(() => {
@@ -223,6 +245,7 @@ export class App {
     tirLowerValue: string,
     tirUpperValue: string,
     defaultMedicineDiaryDescriptionValue: string,
+    defaultDateFilterLastDaysValue: string,
   ): void {
     this.settingsError.set('');
     const days = Number(daysValue);
@@ -230,6 +253,7 @@ export class App {
     const tirLower = Number(tirLowerValue);
     const tirUpper = Number(tirUpperValue);
     const defaultMedicineDiaryDescription = defaultMedicineDiaryDescriptionValue.trim();
+    const defaultDateFilterLastDays = Number(defaultDateFilterLastDaysValue);
     if (!Number.isInteger(days) || days < 1 || !Number.isInteger(administrations) || administrations < 1) {
       this.settingsError.set('A tűcsere korlátok csak pozitív egész számok lehetnek.');
       return;
@@ -238,17 +262,25 @@ export class App {
       this.settingsError.set('A vércukor céltartományhoz nem negatív értékeket adjon meg, ahol az alsó határ nem nagyobb a felsőnél.');
       return;
     }
+    if (!Number.isInteger(defaultDateFilterLastDays) || defaultDateFilterLastDays < 1) {
+      this.settingsError.set('Az alapértelmezett dátumszűrő napjai csak pozitív egész szám lehet.');
+      return;
+    }
 
     this.needleReplacementWarningDays.set(days);
     this.needleReplacementWarningAdministrations.set(administrations);
     this.tirLowerBound.set(tirLower);
     this.tirUpperBound.set(tirUpper);
     this.defaultMedicineDiaryDescription.set(defaultMedicineDiaryDescription);
+    this.defaultDateFilterLastDays.set(defaultDateFilterLastDays);
     localStorage.setItem(App.NEEDLE_WARNING_DAYS_STORAGE_KEY, String(days));
     localStorage.setItem(App.NEEDLE_WARNING_ADMINISTRATIONS_STORAGE_KEY, String(administrations));
     localStorage.setItem(App.TIR_LOWER_BOUND_STORAGE_KEY, String(tirLower));
     localStorage.setItem(App.TIR_UPPER_BOUND_STORAGE_KEY, String(tirUpper));
     localStorage.setItem(App.DEFAULT_MEDICINE_DIARY_DESCRIPTION_STORAGE_KEY, defaultMedicineDiaryDescription);
+    localStorage.setItem(App.DEFAULT_DATE_FILTER_LAST_DAYS_STORAGE_KEY, String(defaultDateFilterLastDays));
+    this.dateFrom.set(this.startOfLastDays(defaultDateFilterLastDays));
+    this.dateTo.set(this.todayDate());
     this.settingsDialog().nativeElement.close();
   }
 
@@ -321,11 +353,18 @@ export class App {
     this.loading.set(false);
   }
 
-  private startOfCurrentMonth(): string {
+  private startOfLastDays(lastDays: number): string {
     const now = new Date();
+    now.setDate(now.getDate() - (lastDays - 1));
     const year = now.getFullYear();
     const month = String(now.getMonth() + 1).padStart(2, '0');
-    return `${year}-${month}-01`;
+    const day = String(now.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
+  private formatDate(date: string): string {
+    const [year, month, day] = date.split('-');
+    return `${year}. ${month}. ${day}.`;
   }
 
   private todayDate(): string {
@@ -376,6 +415,14 @@ export class App {
       DEFAULT_MEDICINE_DIARY_DESCRIPTION,
     );
     this.defaultMedicineDiaryDescription.set(defaultMedicineDiaryDescription);
+
+    const defaultDateFilterLastDays = this.readStoredPositiveInteger(
+      App.DEFAULT_DATE_FILTER_LAST_DAYS_STORAGE_KEY,
+      DEFAULT_DATE_FILTER_LAST_DAYS,
+    );
+    this.defaultDateFilterLastDays.set(defaultDateFilterLastDays);
+    this.dateFrom.set(this.startOfLastDays(defaultDateFilterLastDays));
+    this.dateTo.set(this.todayDate());
   }
 
   private readStoredPositiveInteger(storageKey: string, fallback: number): number {

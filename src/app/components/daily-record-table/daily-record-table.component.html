@@ -43,9 +43,9 @@
                     <span class="glucose-with-tooltip">
                       @if (!compactView() && entry.previousLevel !== undefined) {
                       @if (measurement.glucoseLevel > entry.previousLevel) {
-                        <span role="img" aria-label="Növekedett">↑</span>&ngsp;
+                        <span class="trend trend-up" role="img" aria-label="Növekedett">↑</span>&ngsp;
                       } @else if (measurement.glucoseLevel < entry.previousLevel) {
-                        <span role="img" aria-label="Csökkent">↓</span>&ngsp;
+                        <span class="trend trend-down" role="img" aria-label="Csökkent">↓</span>&ngsp;
                       }
                       }{{ measurement.glucoseLevel }}
                       <span class="measurement-events-tooltip" [class.measurement-events-tooltip-edge]="compactView() && columnIndex === measurementColumns.length - 1" [class.measurement-events-tooltip-up]="rowIndex >= rows().length - 2" role="tooltip">
@@ -118,6 +118,12 @@
       </tfoot>
     }
   </table>
+  <div class="legend" aria-label="Jelmagyarázat">
+    <span class="legend-item"><span class="meal-relation meal-relation-ac">AC</span> Étkezés előtt</span>
+    <span class="legend-item"><span class="meal-relation meal-relation-pc">PC</span> Étkezés után</span>
+    <span class="legend-item"><span class="trend trend-up" aria-hidden="true">↑</span> Emelkedett</span>
+    <span class="legend-item"><span class="trend trend-down" aria-hidden="true">↓</span> Csökkent</span>
+  </div>
 </div>
 <app-edit-measurement-dialog #editDialog (changed)="measurementChanged.emit($event)" />
 <app-edit-meal-dialog #editMealDialog (changed)="diaryEntryChanged.emit($event)" (medicineChanged)="medicineChanged.emit($event)" />

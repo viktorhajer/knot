@@ -61,6 +61,10 @@
 
 .welcome .action-icon-button:hover:not(:disabled) {
   background: #e6eef9;
+
+  &.warnings-button {
+    background: #ffb668;
+  }
 }
 
 .welcome .warnings-button {
@@ -405,6 +409,11 @@ dialog h2 {
   text-align: center;
 }
 
+#filtered-empty-title {
+  color: #527ab0;
+  font-weight: 400;
+}
+
 .empty-state {
   align-items: center;
   display: flex;
@@ -435,6 +444,7 @@ dialog h2 {
   border: 1px solid #cfe0fb;
   border-radius: 50%;
   color: #2f65b4;
+  cursor: pointer;
   display: inline-flex;
   height: 6rem;
   justify-content: center;

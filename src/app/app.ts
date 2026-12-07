@@ -3,6 +3,7 @@ import { DailyRecordTableComponent } from './components/daily-record-table/daily
 import { DailyRecord, DiaryEntryChange, InsulinSelection, MeasurementChange, MedicineChange, NeedleReplacementChange } from './models/daily-record.model';
 import { measurementColumnIndex } from './models/measurement-columns';
 import { DailyRecordCsvService } from './services/daily-record-csv.service';
+import { SampleDataService } from './services/sample-data.service';
 import { CreateDataDialogComponent } from './components/create-data-dialog/create-data-dialog.component';
 import { GlucoseCompareDialogComponent } from './components/glucose-compare-dialog/glucose-compare-dialog.component';
 import { TimeInRangeDialogComponent } from './components/time-in-range-dialog/time-in-range-dialog.component';
@@ -37,6 +38,7 @@ export class App {
   private static readonly DEFAULT_MEDICINE_DIARY_DESCRIPTION_STORAGE_KEY = 'defaultMedicineDiaryDescription';
   private static readonly DEFAULT_DATE_FILTER_LAST_DAYS_STORAGE_KEY = 'defaultDateFilterLastDays';
   private readonly csvService = inject(DailyRecordCsvService);
+  private readonly sampleDataService = inject(SampleDataService);
   private readonly warningsDialog = viewChild.required<ElementRef<HTMLDialogElement>>('warningsDialog');
   private readonly settingsDialog = viewChild.required<ElementRef<HTMLDialogElement>>('settingsDialog');
   private generation = 0;
@@ -95,6 +97,10 @@ export class App {
   protected readonly loading = signal(false);
   protected readonly warnings = computed<WarningItem[]>(() => {
     const records = this.records();
+    if (!records.length) {
+      return [];
+    }
+
     const warningDaysLimit = this.needleReplacementWarningDays();
     const warningAdministrationsLimit = this.needleReplacementWarningAdministrations();
     const lastNeedleReplacementDate = records
@@ -102,23 +108,25 @@ export class App {
       .map((record) => record.date)
       .sort()
       .at(-1);
-    if (!lastNeedleReplacementDate) {
-      return [];
-    }
+    const referenceDate = lastNeedleReplacementDate ?? records.map((record) => record.date).sort()[0];
+    if (!referenceDate) return [];
 
-    const daysSinceReplacement = this.daysBetweenDates(lastNeedleReplacementDate, this.todayDate());
+    const daysSinceReplacement = this.daysBetweenDates(referenceDate, this.todayDate());
     const insulinSinceReplacement = records.reduce((sum, record) =>
-      record.date >= lastNeedleReplacementDate ? sum + record.insulinAdministrations.length : sum, 0);
+      record.date >= referenceDate ? sum + record.insulinAdministrations.length : sum, 0);
     const reachedDaysLimit = daysSinceReplacement >= warningDaysLimit;
     const reachedAdministrationsLimit = insulinSinceReplacement >= warningAdministrationsLimit;
     if (!reachedDaysLimit && !reachedAdministrationsLimit) {
       return [];
     }
 
+    const prefix = lastNeedleReplacementDate
+      ? `Az utolsó tűcsere: ${referenceDate}.`
+      : `Még nem volt jelölt tűcsere. Az első naplózott nap: ${referenceDate}.`;
     return [{
       id: 'needle-replacement-due',
       title: 'Tűcsere esedékes',
-      message: `Az utolsó tűcsere: ${lastNeedleReplacementDate}. Azóta ${daysSinceReplacement} nap telt el és ${insulinSinceReplacement} inzulin beadás történt. A beállított korlát: ${warningDaysLimit} nap vagy ${warningAdministrationsLimit} beadás.`,
+      message: `${prefix} Azóta ${daysSinceReplacement} nap telt el és ${insulinSinceReplacement} inzulin beadás történt. A beállított korlát: ${warningDaysLimit} nap vagy ${warningAdministrationsLimit} beadás.`,
     }];
   });
 
@@ -353,13 +361,15 @@ export class App {
     this.loading.set(false);
   }
 
+  protected insertSampleDays(): void {
+    this.records.set(this.sampleDataService.createSampleDays(3));
+    this.error.set('');
+  }
+
   private startOfLastDays(lastDays: number): string {
     const now = new Date();
     now.setDate(now.getDate() - (lastDays - 1));
-    const year = now.getFullYear();
-    const month = String(now.getMonth() + 1).padStart(2, '0');
-    const day = String(now.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
+    return this.dateString(now);
   }
 
   private formatDate(date: string): string {
@@ -368,11 +378,7 @@ export class App {
   }
 
   private todayDate(): string {
-    const now = new Date();
-    const year = now.getFullYear();
-    const month = String(now.getMonth() + 1).padStart(2, '0');
-    const day = String(now.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
+    return this.dateString(new Date());
   }
 
   private daysBetweenDates(from: string, to: string): number {
@@ -452,5 +458,12 @@ export class App {
   private readStoredString(storageKey: string, fallback: string): string {
     const stored = localStorage.getItem(storageKey);
     return stored === null ? fallback : stored.trim();
+  }
+
+  private dateString(date: Date): string {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
   }
 }

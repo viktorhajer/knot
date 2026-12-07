@@ -64,11 +64,29 @@ table.compact-view {
 }
 
 .history-column {
-  width: 450px;
+  width: 22rem;
 }
 
 .history-cell {
   overflow-wrap: anywhere;
+}
+
+.history-entry-button {
+  align-items: start;
+  column-gap: 0.1rem;
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  width: 100%;
+}
+
+.history-time {
+  text-align: left;
+  white-space: nowrap;
+}
+
+.history-text {
+  overflow-wrap: anywhere;
+  text-align: left;
 }
 
 th,

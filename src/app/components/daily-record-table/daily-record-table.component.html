@@ -80,11 +80,20 @@
                   <li [class.history-extra]="index >= 2" [class.history-extra-expanded]="index >= 2 && expanded" [attr.inert]="index >= 2 && !expanded ? '' : null">
                     <div class="history-entry">
                       @if (entry.kind === 'insulin') {
-                        <button type="button" class="insulin" [attr.aria-label]="'Inzulin beadás törlése: ' + row.date + ' ' + entry.time" (click)="confirmInsulinDeletion({ record: row.record, administration: entry.administration, index: entry.index })">{{ entry.time }} Inzulin beadása</button>
+                        <button type="button" class="insulin history-entry-button" [attr.aria-label]="'Inzulin beadás törlése: ' + row.date + ' ' + entry.time" (click)="confirmInsulinDeletion({ record: row.record, administration: entry.administration, index: entry.index })">
+                          <span class="history-time">{{ entry.time }}</span>
+                          <span class="history-text">Inzulin beadása</span>
+                        </button>
                       } @else if (entry.kind === 'diaryEntry') {
-                        <button type="button" class="meal" [attr.aria-label]="'Naplóbejegyzés szerkesztése: ' + row.date + ' ' + entry.time + ' ' + entry.diaryEntry.description" (click)="editMealDialog.open({ record: row.record, diaryEntry: entry.diaryEntry, index: entry.index })">{{ entry.time }} {{ entry.diaryEntry.description }}</button>
+                        <button type="button" class="meal history-entry-button" [attr.aria-label]="'Naplóbejegyzés szerkesztése: ' + row.date + ' ' + entry.time + ' ' + entry.diaryEntry.description" (click)="editMealDialog.open({ record: row.record, diaryEntry: entry.diaryEntry, index: entry.index })">
+                          <span class="history-time">{{ entry.time }}</span>
+                          <span class="history-text">{{ entry.diaryEntry.description }}</span>
+                        </button>
                       } @else {
-                        <button type="button" class="medicine" [attr.aria-label]="'Gyógyszer szerkesztése: ' + row.date + ' ' + entry.time + ' ' + entry.medicine.description" (click)="editMealDialog.open({ record: row.record, medicine: entry.medicine, index: entry.index })">{{ entry.time }} Gyógyszer: {{ entry.medicine.description }}</button>
+                        <button type="button" class="medicine history-entry-button" [attr.aria-label]="'Gyógyszer szerkesztése: ' + row.date + ' ' + entry.time + ' ' + entry.medicine.description" (click)="editMealDialog.open({ record: row.record, medicine: entry.medicine, index: entry.index })">
+                          <span class="history-time">{{ entry.time }}</span>
+                          <span class="history-text">Gyógyszer: {{ entry.medicine.description }}</span>
+                        </button>
                       }
                     </div>
                   </li>

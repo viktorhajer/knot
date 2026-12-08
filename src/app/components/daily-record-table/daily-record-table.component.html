@@ -1,5 +1,5 @@
 <div class="table-container">
-  <table [class.compact-view]="compactView()">
+  <table [class.compact-view]="compactView()" [class.daily-extremes-enabled]="highlightDailyExtremes()">
     <colgroup>
       <col />
       @for (column of measurementColumns; track column.title) {
@@ -138,8 +138,11 @@
 <app-edit-meal-dialog #editMealDialog (changed)="diaryEntryChanged.emit($event)" (medicineChanged)="medicineChanged.emit($event)" />
 <app-glucose-chart-dialog #chartDialog />
 <app-measurement-trend-dialog #trendDialog />
-<dialog #insulinDialog aria-labelledby="insulin-delete-title" aria-describedby="insulin-delete-question">
-  <h2 id="insulin-delete-title">Törlés megerősítése</h2>
+<dialog #insulinDialog class="confirm-dialog" aria-labelledby="insulin-delete-title" aria-describedby="insulin-delete-question">
+  <div class="dialog-header">
+    <h2 id="insulin-delete-title">Törlés megerősítése</h2>
+    <button class="close-icon" type="button" aria-label="Bezárás" (click)="insulinDialog.close()">&#215;</button>
+  </div>
   <p id="insulin-delete-question">Biztosan törölni szeretné az inzulinbeadást? ({{ selectedInsulin()?.record?.date }} {{ selectedInsulin()?.administration?.time }})</p>
   <div class="dialog-actions">
     <button type="button" (click)="deleteInsulin()">Törlés</button>

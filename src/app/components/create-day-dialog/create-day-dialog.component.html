@@ -81,16 +81,17 @@
 
     <div class="dialog-actions">
       <button type="submit" [disabled]="isSaveDisabled(form)">Mentés</button>
-      <button type="button" (click)="requestClose()">Bezárás</button>
     </div>
   </form>
 </dialog>
 
 <dialog #closeConfirmDialog class="confirm-dialog" aria-labelledby="close-confirm-title" aria-describedby="close-confirm-text">
-  <h3 id="close-confirm-title">Bezárás megerősítése</h3>
+  <div class="dialog-header">
+    <h3 id="close-confirm-title">Bezárás megerősítése</h3>
+    <button class="close-icon" type="button" aria-label="Bezárás" (click)="cancelCloseWithoutSave()">&#215;</button>
+  </div>
   <p id="close-confirm-text">Bezárás esetén a kitöltött adatok nem kerülnek mentésre. Biztosan bezárja?</p>
   <div class="dialog-actions">
     <button type="button" (click)="confirmCloseWithoutSave()">Bezárás mentés nélkül</button>
-    <button type="button" autofocus (click)="cancelCloseWithoutSave()">Vissza</button>
   </div>
 </dialog>

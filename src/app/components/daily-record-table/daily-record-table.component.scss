@@ -1,12 +1,12 @@
 .table-container {
   background: #fff;
-  border-radius: 0 0 1rem 1rem;
+  border-radius: 1rem;
   box-shadow:
     -8px 0 12px -10px var(--color-shadow),
     8px 0 12px -10px var(--color-shadow),
     0 8px 12px -10px var(--color-shadow);
   overflow-x: auto;
-  padding: 0 1.5rem 1.5rem;
+  padding: 1.5rem 1.5rem 1.5rem;
 }
 
 .legend {
@@ -235,17 +235,19 @@ tbody tr:nth-child(even) {
 .glucose-extreme-max,
 .glucose-extreme-min {
   border-radius: 0.25rem;
-  color: var(--color-text);
   display: inline-block;
   padding: 0 0.2rem;
+  transition: background-color 420ms ease, color 420ms ease;
 }
 
-.glucose-extreme-max {
+.daily-extremes-enabled .glucose-extreme-max {
   background: var(--color-glucose-extreme-max-background);
+  color: var(--color-text);
 }
 
-.glucose-extreme-min {
+.daily-extremes-enabled .glucose-extreme-min {
   background: var(--color-glucose-extreme-min-background);
+  color: var(--color-text);
 }
 
 .glucose-with-tooltip {
@@ -482,21 +484,51 @@ dialog h2 {
   margin: 0 0 1rem;
 }
 
+.dialog-header {
+  align-items: center;
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+}
+
+.close-icon {
+  align-self: flex-start;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: 1.5rem;
+  margin: 0;
+  padding: 0 0.25rem;
+}
+
 .dialog-actions {
   display: flex;
-  gap: 0.5rem;
+  flex-wrap: wrap;
+  gap: 0.75rem;
   margin-top: 1rem;
 }
 
 .dialog-actions button {
-  background: var(--color-button-background);
-  border: 0;
-  border-radius: 0.4rem;
-  color: var(--color-button-text);
+  background: #fff;
+  border: 1px solid #a9cbf8;
+  border-radius: 0.7rem;
+  box-shadow: none;
+  color: #2f65b4;
   cursor: pointer;
   font: inherit;
   font-weight: 600;
-  padding: 0.5rem 1rem;
+  padding: 0.7rem 1.3rem;
+}
+
+.dialog-actions button:first-child {
+  background: linear-gradient(180deg, #3c88e7 0%, #2f72d6 100%);
+  border-color: #3b7ddf;
+  box-shadow: 0 6px 16px rgba(48, 113, 207, 0.28);
+  color: #fff;
 }
 
 .dialog-actions button:focus-visible {

@@ -1,0 +1,72 @@
+<section class="overview-grid">
+  <div class="overview-left-column">
+    <article class="overview-card warning-widget">
+      <h2>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 21h20L12 3z" /><path d="M12 9v5" /><path d="M12 17h.01" /></svg>
+        Figyelmeztetések
+      </h2>
+      @if (warnings.length) {
+        <div class="warning-list">
+          @for (warning of warnings; track warning.id) {
+            <section class="warning-item">
+              <h3>{{ warning.title }}</h3>
+              <p>{{ warning.message }}</p>
+            </section>
+          }
+        </div>
+      } @else {
+        <p role="status">Jelenleg nincs aktív figyelmeztetés.</p>
+      }
+    </article>
+
+    <article class="overview-card tir-widget">
+      <h2>Cél tartományban eltöltött idő</h2>
+      <p>A céltartományon belüli mérések aránya (Time in Range, TIR). A kiválasztott időszakban mért értékek aránya; nem az időben eltöltött arány becslése.</p>
+      @if (tirResult; as result) {
+        <div class="result" aria-live="polite">
+          <strong>{{ percentage }}%</strong>
+          <span>{{ result.inRange }} / {{ result.total }} mérés a céltartományban</span>
+        </div>
+        <div class="tir-chart-container">
+          <canvas #tirCanvas role="img" [attr.aria-label]="'Céltartományban: ' + percentage + '%'"></canvas>
+        </div>
+        <div class="tir-legend">
+          <span><i class="in-range" aria-hidden="true"></i>Céltartományban</span>
+          <span><i class="out-of-range" aria-hidden="true"></i>Céltartományon kívül</span>
+        </div>
+      } @else if (!hasMeasurements) {
+        <p role="status">A megadott dátumtartományban nincs vércukormérés.</p>
+      }
+      <div class="bounds" role="group" aria-label="Céltartomány (mmol/L)">
+        <label for="overview-tir-lower">Alsó határ (mmol/L)</label>
+        <input id="overview-tir-lower" type="number" min="0" step="any" [ngModel]="lower" (ngModelChange)="changeBound('lower', $event)" [attr.aria-invalid]="invalidRange" />
+        <label for="overview-tir-upper">Felső határ (mmol/L)</label>
+        <input id="overview-tir-upper" type="number" min="0" step="any" [ngModel]="upper" (ngModelChange)="changeBound('upper', $event)" [attr.aria-invalid]="invalidRange" />
+      </div>
+      <p>A határértékek a céltartomány részei.</p>
+      @if (invalidRange) {
+        <p class="error" role="alert">Adjon meg nem negatív határértékeket; az alsó határ nem lehet nagyobb a felsőnél.</p>
+      }
+    </article>
+  </div>
+
+  <article class="overview-card compare-widget">
+    <h2>Vércukorszint összehasonlítása: {{ resolvedDateFrom }} – {{ resolvedDateTo }}</h2>
+    @if (days.length) {
+      <div class="chart-legend" aria-label="Napok jelmagyarázata">
+        @for (day of days; track day.date) {
+          <span><i [style.background-color]="day.color" aria-hidden="true"></i>{{ day.date }}</span>
+        }
+      </div>
+      <div class="compare-chart-container">
+        <canvas #compareCanvas role="img" [attr.aria-label]="'Vércukorszint összehasonlítása: ' + resolvedDateFrom + ' – ' + resolvedDateTo"></canvas>
+      </div>
+      <app-glucose-risk-zones />
+      @if (hasBelowAxisMeasurements) {
+        <p role="status">A 3 mmol/L alatti mérések a diagramon nem láthatók.</p>
+      }
+    } @else {
+      <p role="status">A megadott dátumtartományban nincs vércukormérés.</p>
+    }
+  </article>
+</section>

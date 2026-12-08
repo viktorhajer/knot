@@ -1,0 +1,161 @@
+:host {
+  display: block;
+}
+
+.overview-grid {
+  align-items: start;
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr);
+}
+
+.overview-left-column {
+  display: grid;
+  gap: 1rem;
+}
+
+.overview-card {
+  background: #fff;
+  border: 1px solid #dce8f8;
+  border-radius: 0.9rem;
+  box-shadow: 0 2px 12px var(--color-shadow);
+  height: fit-content;
+  padding: 1rem;
+}
+
+.overview-card h2 {
+  color: #12305a;
+  font-size: 1.85rem;
+  font-size: clamp(1.05rem, 1.55vw, 1.85rem);
+  font-weight: 400;
+  margin: 0 0 0.9rem;
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.1rem;
+  justify-content: center;
+  margin-bottom: 0.4rem;
+}
+
+.chart-legend span {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.35rem;
+}
+
+.chart-legend i {
+  height: 3px;
+  width: 1rem;
+}
+
+.compare-chart-container {
+  height: 23rem;
+  position: relative;
+}
+
+.result {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.result strong {
+  font-size: 2rem;
+}
+
+.tir-chart-container {
+  height: 12rem;
+  margin: 0.8rem auto;
+  position: relative;
+  width: 12rem;
+}
+
+.tir-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  justify-content: center;
+}
+
+.tir-legend span {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.35rem;
+}
+
+.tir-legend i {
+  height: 0.75rem;
+  width: 0.75rem;
+}
+
+.in-range {
+  background: var(--color-chart-medicine);
+}
+
+.out-of-range {
+  background: var(--color-chart-grid);
+}
+
+.bounds {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 1rem;
+}
+
+.bounds input {
+  border: 1px solid var(--color-input-border);
+  border-radius: 0.3rem;
+  font: inherit;
+  min-width: 0;
+  padding: 0.4rem;
+}
+
+.bounds label {
+  align-self: center;
+}
+
+.error {
+  color: var(--color-error);
+}
+
+.warning-list {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.warning-widget h2 {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.45rem;
+}
+
+.warning-widget h2 svg {
+  color: #ed7b0e;
+  height: 1.2rem;
+  width: 1.2rem;
+}
+
+.warning-item {
+  padding: 0.65rem 0.75rem;
+}
+
+.warning-item h3 {
+  color: #ed7b0e;
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0 0 0.35rem;
+}
+
+.warning-item p {
+  margin: 0;
+}
+
+@media (max-width: 68rem) {
+  .overview-grid {
+    grid-template-columns: 1fr;
+  }
+}

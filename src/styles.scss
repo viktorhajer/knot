@@ -39,13 +39,13 @@
   --color-chart-line: #1b668f;
   --color-chart-point: #1b668f;
   --color-chart-insulin: #a64b00;
-  --color-chart-medicine: #0b8548;
+  --color-chart-medicine: #6fb7bd;
   --color-chart-meal: #823eab;
   --color-chart-text: #333;
   --color-chart-grid: #dedede;
-  --color-chart-hypoglycemia: #fff3b0;
-  --color-chart-high: #ffe0bb;
-  --color-chart-dangerously-high: #ffd1d1;
+  --color-chart-hypoglycemia: #efe7d2;
+  --color-chart-high: #ffebd3;
+  --color-chart-dangerously-high: #fff2f2;
   --color-chart-statistic-background: #e8f3f9;
   --color-chart-statistic-text: #194f70;
   --color-glucose-extreme-max-background: #e8b8d7;
@@ -53,6 +53,11 @@
   --color-warning-button-background: #ffd658;
   --color-warning-button-border: #e8b662;
   --color-warning-button-text: #5f4b00;
+  --color-dialog-title: #527ab0;
+  --color-confirm-dialog-shadow: rgba(27, 70, 131, 0.24);
+  --color-confirm-dialog-divider: #d8e6fa;
+  --color-confirm-dialog-text: #45618f;
+  --color-confirm-dialog-checkbox-accent: #2f72d6;
 }
 
 body {
@@ -120,5 +125,43 @@ dialog::backdrop {
 }
 
 dialog h2 {
+  color: var(--color-dialog-title);
   font-weight: normal;
+}
+
+dialog h3 {
+  color: var(--color-dialog-title);
+}
+
+.confirm-dialog {
+  border-radius: 0.95rem;
+  box-shadow: 0 14px 36px var(--color-confirm-dialog-shadow);
+  max-width: 38rem;
+  padding: 1.1rem 1.35rem 1.25rem;
+}
+
+.confirm-dialog h3 {
+  margin: 0;
+}
+
+.confirm-dialog p {
+  border-top: 1px solid var(--color-confirm-dialog-divider);
+  color: var(--color-confirm-dialog-text);
+  margin: 0;
+  padding-top: 1rem;
+}
+
+.confirm-checkbox {
+  align-items: center;
+  color: var(--color-confirm-dialog-text);
+  display: inline-flex;
+  gap: 0.45rem;
+  margin-top: 0.85rem;
+}
+
+.confirm-checkbox input {
+  accent-color: var(--color-confirm-dialog-checkbox-accent);
+  height: 1rem;
+  margin: 0;
+  width: 1rem;
 }

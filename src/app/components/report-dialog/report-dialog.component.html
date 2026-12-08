@@ -16,7 +16,6 @@
   }
   <div class="dialog-actions">
     <button type="button" [disabled]="loading()" (click)="download()">{{ loading() ? 'Generálás…' : 'Letöltés' }}</button>
-    <button type="button" [disabled]="loading()" (click)="close()">Bezárás</button>
   </div>
   <div class="render-canvas" aria-hidden="true">
     <canvas #compareCanvas width="1200" height="520"></canvas>

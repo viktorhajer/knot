@@ -172,7 +172,7 @@
 .page-header {
   align-items: flex-end;
   background: #fff;
-  border-radius: 1rem 1rem 0 0;
+  border-radius: 1rem;
   box-shadow: 0 2px 12px var(--color-shadow);
   color: #12305a;
   display: flex;
@@ -229,6 +229,13 @@
   display: flex;
   flex-wrap: wrap;
   gap: 1rem;
+  width: 100%;
+}
+
+.table-mode-actions {
+  display: flex;
+  gap: 1rem;
+  margin-left: auto;
 }
 
 .date-filter input {
@@ -377,8 +384,30 @@ dialog h2 {
 
 .dialog-actions {
   display: flex;
-  gap: 0.5rem;
-  margin-top: 1rem;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.1rem;
+}
+
+.dialog-actions button {
+  border: 1px solid #a9cbf8;
+  border-radius: 0.7rem;
+  box-shadow: none;
+  color: #2f65b4;
+  font-weight: 600;
+  min-width: 7.8rem;
+  padding: 0.7rem 1.3rem;
+}
+
+.dialog-actions button:first-child {
+  background: linear-gradient(180deg, #3c88e7 0%, #2f72d6 100%);
+  border-color: #3b7ddf;
+  box-shadow: 0 6px 16px rgba(48, 113, 207, 0.28);
+  color: #fff;
+}
+
+.dialog-actions button:not(:first-child) {
+  background: #fff;
 }
 
 .settings-fields {
@@ -412,6 +441,22 @@ dialog h2 {
 #filtered-empty-title {
   color: #527ab0;
   font-weight: 400;
+}
+
+.data-view-shell {
+  margin-top: 1rem;
+  filter: blur(0);
+  opacity: 1;
+  transition: opacity 140ms ease, filter 140ms ease;
+}
+
+.data-view-fading {
+  opacity: 0.1;
+}
+
+.table-view-fading {
+  filter: blur(1.6px);
+  opacity: 0.22;
 }
 
 .empty-state {

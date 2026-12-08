@@ -11,13 +11,15 @@
     <div class="dialog-actions">
       <button type="submit">Mentés</button>
       <button type="button" (click)="delete()">Törlés</button>
-      <button type="button" (click)="close()">Bezárás</button>
     </div>
   </form>
 </dialog>
 
 <dialog #deleteConfirmDialog class="confirm-dialog" aria-labelledby="delete-measurement-confirm-title" aria-describedby="delete-measurement-confirm-text">
-  <h2 id="delete-measurement-confirm-title">Törlés megerősítése</h2>
+  <div class="dialog-header">
+    <h2 id="delete-measurement-confirm-title">Törlés megerősítése</h2>
+    <button class="close-icon" type="button" aria-label="Bezárás" (click)="cancelDelete()">&#215;</button>
+  </div>
   <p id="delete-measurement-confirm-text">Biztosan törli ezt a mérést?</p>
   <div class="dialog-actions">
     <button type="button" (click)="confirmDelete()">Törlés</button>

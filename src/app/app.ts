@@ -1,14 +1,13 @@
-import { Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { Component, computed, ElementRef, inject, OnDestroy, signal, viewChild } from '@angular/core';
 import { DailyRecordTableComponent } from './components/daily-record-table/daily-record-table.component';
 import { DailyRecord, DiaryEntryChange, InsulinSelection, MeasurementChange, MedicineChange, NeedleReplacementChange } from './models/daily-record.model';
 import { measurementColumnIndex } from './models/measurement-columns';
 import { DailyRecordCsvService } from './services/daily-record-csv.service';
 import { SampleDataService } from './services/sample-data.service';
 import { CreateDataDialogComponent } from './components/create-data-dialog/create-data-dialog.component';
-import { GlucoseCompareDialogComponent } from './components/glucose-compare-dialog/glucose-compare-dialog.component';
-import { TimeInRangeDialogComponent } from './components/time-in-range-dialog/time-in-range-dialog.component';
 import { ReportDialogComponent } from './components/report-dialog/report-dialog.component';
 import { CreateDayDialogComponent } from './components/create-day-dialog/create-day-dialog.component';
+import { OverviewDashboardComponent } from './components/overview-dashboard/overview-dashboard.component';
 import {
   DEFAULT_DATE_FILTER_LAST_DAYS,
   DEFAULT_MEDICINE_DIARY_DESCRIPTION,
@@ -26,11 +25,11 @@ interface WarningItem {
 
 @Component({
   selector: 'app-root',
-  imports: [DailyRecordTableComponent, CreateDataDialogComponent, GlucoseCompareDialogComponent, TimeInRangeDialogComponent, ReportDialogComponent, CreateDayDialogComponent],
+  imports: [DailyRecordTableComponent, CreateDataDialogComponent, ReportDialogComponent, CreateDayDialogComponent, OverviewDashboardComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
-export class App {
+export class App implements OnDestroy {
   private static readonly NEEDLE_WARNING_DAYS_STORAGE_KEY = 'needleReplacementWarningDays';
   private static readonly NEEDLE_WARNING_ADMINISTRATIONS_STORAGE_KEY = 'needleReplacementWarningAdministrations';
   private static readonly TIR_LOWER_BOUND_STORAGE_KEY = 'tirLowerBound';
@@ -43,6 +42,9 @@ export class App {
   private readonly settingsDialog = viewChild.required<ElementRef<HTMLDialogElement>>('settingsDialog');
   private generation = 0;
   private pendingImports = 0;
+  private viewSwitchTimeoutId: ReturnType<typeof setTimeout> | null = null;
+  private compactViewSwitchTimeoutId: ReturnType<typeof setTimeout> | null = null;
+  private compactViewFadeTimeoutId: ReturnType<typeof setTimeout> | null = null;
 
   protected readonly records = signal<DailyRecord[]>([]);
   protected readonly defaultDateFilterLastDays = signal(DEFAULT_DATE_FILTER_LAST_DAYS);
@@ -65,6 +67,10 @@ export class App {
   protected readonly dateTo = signal(this.todayDate());
   protected readonly compactView = signal(false);
   protected readonly highlightDailyExtremes = signal(false);
+  protected readonly showOverview = signal(false);
+  protected readonly viewFading = signal(false);
+  protected readonly tableViewFading = signal(false);
+  protected readonly clearSelectedOnly = signal(true);
   protected readonly invalidDateRange = computed(
     () => !!this.dateFrom() && !!this.dateTo() && this.dateFrom() > this.dateTo(),
   );
@@ -132,6 +138,21 @@ export class App {
 
   constructor() {
     this.loadSettings();
+  }
+
+  ngOnDestroy(): void {
+    if (this.viewSwitchTimeoutId !== null) {
+      clearTimeout(this.viewSwitchTimeoutId);
+      this.viewSwitchTimeoutId = null;
+    }
+    if (this.compactViewSwitchTimeoutId !== null) {
+      clearTimeout(this.compactViewSwitchTimeoutId);
+      this.compactViewSwitchTimeoutId = null;
+    }
+    if (this.compactViewFadeTimeoutId !== null) {
+      clearTimeout(this.compactViewFadeTimeoutId);
+      this.compactViewFadeTimeoutId = null;
+    }
   }
 
   protected addRecord(record: DailyRecord): void {
@@ -356,9 +377,46 @@ export class App {
   protected clearAll(): void {
     this.generation++;
     this.pendingImports = 0;
-    this.records.set([]);
+    if (this.clearSelectedOnly()) {
+      const from = this.dateFrom();
+      const to = this.dateTo();
+      this.records.update((records) =>
+        records.filter((record) =>
+          (from && record.date < from) || (to && record.date > to),
+        ),
+      );
+    } else {
+      this.records.set([]);
+    }
     this.error.set('');
     this.loading.set(false);
+  }
+
+  protected toggleOverview(): void {
+    if (this.viewFading()) {
+      return;
+    }
+    this.viewFading.set(true);
+    this.viewSwitchTimeoutId = setTimeout(() => {
+      this.showOverview.update((value) => !value);
+      this.viewFading.set(false);
+      this.viewSwitchTimeoutId = null;
+    }, 170);
+  }
+
+  protected toggleCompactView(): void {
+    if (this.tableViewFading()) {
+      return;
+    }
+    this.tableViewFading.set(true);
+    this.compactViewSwitchTimeoutId = setTimeout(() => {
+      this.compactView.update((value) => !value);
+      this.compactViewSwitchTimeoutId = null;
+    }, 90);
+    this.compactViewFadeTimeoutId = setTimeout(() => {
+      this.tableViewFading.set(false);
+      this.compactViewFadeTimeoutId = null;
+    }, 170);
   }
 
   protected insertSampleDays(): void {

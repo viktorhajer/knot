@@ -135,14 +135,12 @@ export class DailyRecordTableComponent {
   }
 
   protected isMaximumValue(row: { maxGlucose: number | null }, entry: MeasurementEntry): boolean {
-    return this.highlightDailyExtremes() &&
-      row.maxGlucose !== null &&
+    return row.maxGlucose !== null &&
       entry.measurement.glucoseLevel === row.maxGlucose;
   }
 
   protected isMinimumValue(row: { minGlucose: number | null }, entry: MeasurementEntry): boolean {
-    return this.highlightDailyExtremes() &&
-      row.minGlucose !== null &&
+    return row.minGlucose !== null &&
       entry.measurement.glucoseLevel === row.minGlucose;
   }
 

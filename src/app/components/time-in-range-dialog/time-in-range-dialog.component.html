@@ -1,9 +1,9 @@
 <dialog #dialog aria-labelledby="tir-title" (close)="onDialogClose()">
   <div class="dialog-header">
-    <h2 id="tir-title">Cél tartományban eltöltött idő (Time in Range - TIR)</h2>
+    <h2 id="tir-title">Cél tartományban eltöltött idő</h2>
     <button class="close-icon" type="button" aria-label="Bezárás" (click)="close()">&#215;</button>
   </div>
-  <p>A kiválasztott időszakban mért értékek aránya; nem az időben eltöltött arány becslése.</p>
+  <p>A céltartományon belüli mérések aránya (Time in Range, TIR).</p>
   @if (result(); as result) {
     <div class="result" aria-live="polite">
       <strong>{{ percentage() }}%</strong>

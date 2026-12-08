@@ -83,7 +83,9 @@
       @if (days.length) {
         <div class="chart-legend" aria-label="Napok jelmagyarázata">
           @for (day of days; track day.date) {
-            <span><i [style.background-color]="day.color" aria-hidden="true"></i>{{ day.date }}</span>
+            <button type="button" class="chart-legend-item" (mouseenter)="activateCompareSeries($index)" (mouseleave)="activateCompareSeries(null)">
+              <i [style.background-color]="day.color" aria-hidden="true"></i>{{ day.date }}
+            </button>
           }
         </div>
         <div class="compare-chart-container">
@@ -161,6 +163,26 @@
         <p role="status">A megadott dátumtartományban nincs mérés az étkezési ugrás számításához.</p>
       }
       <p>Ez a mutató azt jelzi, átlagosan mennyit emelkedik a vércukor étkezés után. A magasabb ugrások tartósan erősebb étkezés utáni kilengésre utalhatnak.</p>
+    </article>
+
+    <article class="overview-card daily-trend-widget">
+      <h2>Napi elmozdulás</h2>
+      @if (hasDailyTrendData) {
+        <div class="daily-trend-chart-container">
+          <canvas #dailyTrendCanvas role="img" aria-label="Napi elmozdulás vonaldiagram"></canvas>
+        </div>
+        <div class="daily-trend-legend" aria-label="Jelmagyarázat">
+          @for (series of dailyTrendSeries; track series.label; let i = $index) {
+            <button type="button" class="daily-trend-legend-item" (mouseenter)="activateDailyTrendSeries(i)" (mouseleave)="activateDailyTrendSeries(null)">
+              <span class="daily-trend-legend-dot" [style.background-color]="series.color" aria-hidden="true"></span>
+              <span>{{ series.label }} ({{ series.unit }})</span>
+            </button>
+          }
+        </div>
+      } @else {
+        <p role="status">A megadott dátumtartományban nincs elég adat a napi elmozdulás megjelenítéséhez.</p>
+      }
+      <p>A vonalak a napi átlagot, ingadozást, céltartományban töltött arányt és étkezési ugrást mutatják. A jelmagyarázatva húzva az egeret a kiválasztott mutató kiemelve jelenik meg, és a pontokon az értékek is láthatók.</p>
     </article>
   </div>
 </section>

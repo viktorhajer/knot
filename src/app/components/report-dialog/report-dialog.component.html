@@ -6,10 +6,9 @@
   <p>{{ dateFrom }} – {{ dateTo }}</p>
   <fieldset>
     <legend>Tartalom</legend>
-    <label><input type="checkbox" [ngModel]="includeComparisonChart()" (ngModelChange)="includeComparisonChart.set($event)" /> Összehasonlító diagram</label>
+    <label><input type="checkbox" [ngModel]="includeComparisonChart()" (ngModelChange)="includeComparisonChart.set($event)" /> Vércukor-görbék</label>
     <label><input type="checkbox" [ngModel]="includeTimeInRangeChart()" (ngModelChange)="includeTimeInRangeChart.set($event)" /> Cél tartományban eltöltött idő diagram</label>
     <label><input type="checkbox" [ngModel]="includeDetailedLog()" (ngModelChange)="includeDetailedLog.set($event)" /> Részletes napló</label>
-    <label><input type="checkbox" [ngModel]="includeAverages()" (ngModelChange)="includeAverages.set($event)" /> Átlagok</label>
   </fieldset>
   @if (error()) {
     <p class="error" role="alert">{{ error() }}</p>

@@ -1,6 +1,6 @@
 import { AfterViewInit, Component, ElementRef, Input, OnChanges, OnDestroy, SimpleChanges, ViewChild, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ArcElement, Chart, LineController, LineElement, LinearScale, PieController, PointElement, Tooltip } from 'chart.js';
+import { ArcElement, CategoryScale, Chart, LineController, LineElement, LinearScale, PieController, PointElement, Tooltip } from 'chart.js';
 import { DEFAULT_TIR_LOWER_BOUND, DEFAULT_TIR_UPPER_BOUND } from '../../constant';
 import { DailyRecord } from '../../models/daily-record.model';
 import { MEASUREMENT_COLUMNS, measurementColumnIndex } from '../../models/measurement-columns';
@@ -10,7 +10,7 @@ import { GlucoseRiskZonesComponent } from '../glucose-risk-zones/glucose-risk-zo
 import { ComparisonDay, comparisonDays, timeInHours } from '../glucose-compare-dialog/glucose-comparison';
 import { TimeInRangeResult, timeInRange } from '../time-in-range-dialog/time-in-range';
 
-Chart.register(LineController, LineElement, LinearScale, PointElement, PieController, ArcElement, Tooltip);
+Chart.register(LineController, LineElement, LinearScale, CategoryScale, PointElement, PieController, ArcElement, Tooltip);
 
 interface OverviewWarningItem {
   id: string;
@@ -43,6 +43,13 @@ interface DailyVariabilityPoint {
   stats: VariabilityStats | null;
 }
 
+interface DailyTrendSeries {
+  label: string;
+  unit: string;
+  color: string;
+  values: Array<number | null>;
+}
+
 @Component({
   selector: 'app-overview-dashboard',
   imports: [FormsModule, GlucoseRiskZonesComponent],
@@ -59,12 +66,16 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
 
   @ViewChild('compareCanvas') private compareCanvas?: ElementRef<HTMLCanvasElement>;
   @ViewChild('tirCanvas') private tirCanvas?: ElementRef<HTMLCanvasElement>;
+  @ViewChild('dailyTrendCanvas') private dailyTrendCanvas?: ElementRef<HTMLCanvasElement>;
 
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly valueFormat = new Intl.NumberFormat('hu-HU', { maximumFractionDigits: 20 });
   private readonly percentageFormat = new Intl.NumberFormat('hu-HU', { maximumFractionDigits: 1 });
   private compareChart: Chart<'line', { x: number; y: number }[]> | undefined;
   private tirChart: Chart<'pie', number[]> | undefined;
+  private dailyTrendChart: Chart<'line', Array<number | null>, string> | undefined;
+  private compareActiveDatasetIndex: number | null = null;
+  private dailyTrendActiveDatasetIndex: number | null = null;
   private viewReady = false;
 
   protected resolvedDateFrom = '';
@@ -83,6 +94,8 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
   };
   protected dailyVariability: DailyVariabilityPoint[] = [];
   protected overallVariability: VariabilityStats | null = null;
+  protected dailyTrendDates: string[] = [];
+  protected dailyTrendSeries: DailyTrendSeries[] = [];
 
   protected get maxMealPatternAverage(): number {
     const values = this.mealPatternPoints
@@ -115,6 +128,10 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
     return this.tirResult ? this.percentageFormat.format(this.tirResult.percentage) : '';
   }
 
+  protected get hasDailyTrendData(): boolean {
+    return this.dailyTrendSeries.some((series) => series.values.some((value) => value !== null));
+  }
+
   protected formatSigned(value: number | null): string {
     if (value === null) {
       return '–';
@@ -122,6 +139,11 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
     const rounded = Number(value.toFixed(1));
     const sign = rounded > 0 ? '+' : '';
     return `${sign}${rounded.toFixed(1).replace('.', ',')}`;
+  }
+
+  protected activateCompareSeries(index: number | null): void {
+    this.compareActiveDatasetIndex = index;
+    this.applyCompareHighlight();
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -137,17 +159,20 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
     }
     this.refreshCompareChart();
     this.refreshTirChart();
+    this.refreshDailyTrendChart();
   }
 
   ngAfterViewInit(): void {
     this.viewReady = true;
     this.refreshCompareChart();
     this.refreshTirChart();
+    this.refreshDailyTrendChart();
   }
 
   ngOnDestroy(): void {
     this.compareChart?.destroy();
     this.tirChart?.destroy();
+    this.dailyTrendChart?.destroy();
   }
 
   protected changeBound(bound: 'lower' | 'upper', value: number | null): void {
@@ -164,6 +189,9 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
     this.resolvedDateFrom = this.dateFrom || dates[0] || '';
     this.resolvedDateTo = this.dateTo || dates[dates.length - 1] || '';
     this.days = comparisonDays(this.records);
+    if (this.compareActiveDatasetIndex !== null && this.compareActiveDatasetIndex >= this.days.length) {
+      this.compareActiveDatasetIndex = null;
+    }
     this.hasBelowAxisMeasurements = this.days.some((day) => day.measurements.some((measurement) => measurement.glucoseLevel < 3));
     this.levels = this.records
       .flatMap((record) => record.bloodGlucoseMeasurements.map((measurement) => Number(measurement.glucoseLevel)))
@@ -217,6 +245,59 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
       });
 
     this.overallVariability = this.variabilityStats(this.levels);
+
+    this.dailyTrendDates = [...this.records]
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .map((record) => record.date);
+
+    const dailyAverage = this.dailyTrendDates.map((date) => {
+      const record = this.records.find((item) => item.date === date);
+      if (!record) {
+        return null;
+      }
+      const values = record.bloodGlucoseMeasurements
+        .map((measurement) => Number(measurement.glucoseLevel))
+        .filter((level) => Number.isFinite(level));
+      if (!values.length) {
+        return null;
+      }
+      return values.reduce((sum, value) => sum + value, 0) / values.length;
+    });
+
+    const dailyVariabilityCv = this.dailyTrendDates.map((date) => {
+      const day = this.dailyVariability.find((item) => item.date === date);
+      return day?.stats?.cv ?? null;
+    });
+
+    const dailyTir = this.dailyTrendDates.map((date) => {
+      const record = this.records.find((item) => item.date === date);
+      if (!record) {
+        return null;
+      }
+      const values = record.bloodGlucoseMeasurements
+        .map((measurement) => Number(measurement.glucoseLevel))
+        .filter((level) => Number.isFinite(level));
+      if (!values.length) {
+        return null;
+      }
+      const inRange = values.filter((value) => value >= (this.lower ?? 0) && value <= (this.upper ?? 0)).length;
+      return (inRange / values.length) * 100;
+    });
+
+    const dailyMealJump = this.dailyTrendDates.map((date) => {
+      const row = this.postprandialRows.find((item) => item.date === date);
+      if (!row) {
+        return null;
+      }
+      return this.averageNullable([row.breakfast, row.lunch, row.dinner]);
+    });
+
+    this.dailyTrendSeries = [
+      { label: 'Átlag', unit: 'mmol/L', color: '#1a56b8', values: dailyAverage },
+      { label: 'Ingadozás', unit: '%', color: '#d97706', values: dailyVariabilityCv },
+      { label: 'Időben a célban', unit: '%', color: '#1f9d55', values: dailyTir },
+      { label: 'Átlagos étkezési ugrás', unit: 'mmol/L', color: '#7c3aed', values: dailyMealJump },
+    ];
   }
 
   private postprandialDelta(record: DailyRecord, meal: 'r' | 'e' | 'v'): number | null {
@@ -264,6 +345,130 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
     };
   }
 
+  protected activateDailyTrendSeries(index: number | null): void {
+    this.dailyTrendActiveDatasetIndex = index;
+    this.applyDailyTrendHighlight();
+  }
+
+  private applyDailyTrendHighlight(): void {
+    if (!this.dailyTrendChart) {
+      return;
+    }
+    this.dailyTrendChart.data.datasets.forEach((dataset, index) => {
+      const base = this.dailyTrendSeries[index]?.color ?? '#1a56b8';
+      const dimmed = this.dailyTrendActiveDatasetIndex !== null && this.dailyTrendActiveDatasetIndex !== index;
+      const color = dimmed ? this.withAlpha(base, 0.22) : base;
+      dataset.borderColor = color;
+      dataset.backgroundColor = color;
+      dataset.pointBackgroundColor = color;
+      dataset.pointBorderColor = color;
+      dataset.pointRadius = this.dailyTrendActiveDatasetIndex === index ? 4 : 2.5;
+      dataset.pointHoverRadius = this.dailyTrendActiveDatasetIndex === index ? 5 : 3.5;
+      dataset.borderWidth = this.dailyTrendActiveDatasetIndex === index ? 2.6 : 2;
+    });
+    this.dailyTrendChart.update('none');
+  }
+
+  private withAlpha(hex: string, alpha: number): string {
+    const clean = hex.replace('#', '');
+    if (clean.length !== 6) {
+      return hex;
+    }
+    const r = Number.parseInt(clean.slice(0, 2), 16);
+    const g = Number.parseInt(clean.slice(2, 4), 16);
+    const b = Number.parseInt(clean.slice(4, 6), 16);
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  }
+
+  private refreshDailyTrendChart(): void {
+    this.dailyTrendChart?.destroy();
+    this.dailyTrendChart = undefined;
+    if (!this.dailyTrendCanvas || !this.dailyTrendDates.length || !this.hasDailyTrendData) {
+      return;
+    }
+
+    const colors = getComputedStyle(this.host.nativeElement);
+    const textColor = colors.getPropertyValue('--color-chart-text').trim();
+    const gridColor = colors.getPropertyValue('--color-chart-grid').trim();
+    const labelPlugin = {
+      id: 'active-line-values',
+      afterDatasetsDraw: (chart: Chart<'line', Array<number | null>, string>) => {
+        if (this.dailyTrendActiveDatasetIndex === null) {
+          return;
+        }
+        const dataset = chart.data.datasets[this.dailyTrendActiveDatasetIndex];
+        if (!dataset) {
+          return;
+        }
+        const meta = chart.getDatasetMeta(this.dailyTrendActiveDatasetIndex);
+        const ctx = chart.ctx;
+        ctx.save();
+        ctx.fillStyle = String(dataset.borderColor);
+        ctx.font = '12px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        for (let i = 0; i < meta.data.length; i++) {
+          const value = dataset.data[i];
+          if (value === null || value === undefined) {
+            continue;
+          }
+          const point = meta.data[i];
+          const text = `${Number(value).toFixed(1).replace('.', ',')}${this.dailyTrendSeries[this.dailyTrendActiveDatasetIndex].unit === '%' ? '%' : ''}`;
+          ctx.fillText(text, point.x, point.y - 7);
+        }
+        ctx.restore();
+      },
+    };
+
+    this.dailyTrendChart = new Chart(this.dailyTrendCanvas.nativeElement, {
+      type: 'line',
+      data: {
+        labels: this.dailyTrendDates,
+        datasets: this.dailyTrendSeries.map((series) => ({
+          label: `${series.label} (${series.unit})`,
+          data: series.values,
+          borderColor: series.color,
+          backgroundColor: series.color,
+          pointBackgroundColor: series.color,
+          pointBorderColor: series.color,
+          spanGaps: true,
+          tension: 0.25,
+          pointRadius: 2.5,
+          pointHoverRadius: 3.5,
+          borderWidth: 2,
+        })),
+      },
+      plugins: [labelPlugin],
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: (context) => {
+                const unit = this.dailyTrendSeries[context.datasetIndex].unit;
+                return `${context.dataset.label}: ${Number(context.parsed.y).toFixed(1).replace('.', ',')}${unit === '%' ? '%' : ` ${unit}`}`;
+              },
+            },
+          },
+        },
+        scales: {
+          x: {
+            ticks: { color: textColor },
+            grid: { color: gridColor },
+          },
+          y: {
+            ticks: { display: false },
+            grid: { color: gridColor },
+          },
+        },
+      },
+    });
+
+    this.applyDailyTrendHighlight();
+  }
+
   private refreshCompareChart(): void {
     this.compareChart?.destroy();
     this.compareChart = undefined;
@@ -273,6 +478,36 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
     const colors = getComputedStyle(this.host.nativeElement);
     const textColor = colors.getPropertyValue('--color-chart-text').trim();
     const gridColor = colors.getPropertyValue('--color-chart-grid').trim();
+    const compareLabelPlugin = {
+      id: 'active-day-values',
+      afterDatasetsDraw: (chart: Chart<'line', { x: number; y: number }[]>) => {
+        if (this.compareActiveDatasetIndex === null) {
+          return;
+        }
+        const dataset = chart.data.datasets[this.compareActiveDatasetIndex];
+        if (!dataset) {
+          return;
+        }
+        const meta = chart.getDatasetMeta(this.compareActiveDatasetIndex);
+        const ctx = chart.ctx;
+        ctx.save();
+        ctx.fillStyle = String(dataset.borderColor);
+        ctx.font = '12px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        for (let i = 0; i < meta.data.length; i++) {
+          const point = meta.data[i];
+          const value = dataset.data[i]?.y;
+          if (value === undefined || value === null || !Number.isFinite(value)) {
+            continue;
+          }
+          const text = `${Number(value).toFixed(1).replace('.', ',')}`;
+          ctx.fillText(text, point.x, point.y - 7);
+        }
+        ctx.restore();
+      },
+    };
+
     this.compareChart = new Chart(this.compareCanvas.nativeElement, {
       type: 'line',
       data: {
@@ -290,7 +525,7 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
           tension: 0,
         })),
       },
-      plugins: [createGlucoseRiskZones(colors)],
+      plugins: [createGlucoseRiskZones(colors), compareLabelPlugin],
       options: {
         responsive: true,
         maintainAspectRatio: false,
@@ -324,6 +559,26 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
         },
       },
     });
+    this.applyCompareHighlight();
+  }
+
+  private applyCompareHighlight(): void {
+    if (!this.compareChart) {
+      return;
+    }
+    this.compareChart.data.datasets.forEach((dataset, index) => {
+      const base = this.days[index]?.color ?? '#1a56b8';
+      const dimmed = this.compareActiveDatasetIndex !== null && this.compareActiveDatasetIndex !== index;
+      const color = dimmed ? this.withAlpha(base, 0.22) : base;
+      dataset.borderColor = color;
+      dataset.backgroundColor = color;
+      dataset.pointBackgroundColor = color;
+      dataset.pointBorderColor = color;
+      dataset.pointRadius = this.compareActiveDatasetIndex === index ? 4.5 : 4;
+      dataset.pointHoverRadius = this.compareActiveDatasetIndex === index ? 6.5 : 6;
+      dataset.borderWidth = this.compareActiveDatasetIndex === index ? 2.6 : 2;
+    });
+    this.compareChart.update('none');
   }
 
   private refreshTirChart(): void {

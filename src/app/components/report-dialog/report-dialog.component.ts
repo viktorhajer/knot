@@ -39,7 +39,6 @@ export class ReportDialogComponent implements OnDestroy {
   protected readonly includeComparisonChart = signal(false);
   protected readonly includeTimeInRangeChart = signal(false);
   protected readonly includeDetailedLog = signal(false);
-  protected readonly includeAverages = signal(true);
   protected readonly error = signal('');
   protected readonly loading = signal(false);
 
@@ -51,7 +50,6 @@ export class ReportDialogComponent implements OnDestroy {
     this.includeComparisonChart.set(false);
     this.includeTimeInRangeChart.set(false);
     this.includeDetailedLog.set(false);
-    this.includeAverages.set(true);
     this.error.set('');
     this.loading.set(false);
     this.changeDetector.detectChanges();
@@ -75,7 +73,7 @@ export class ReportDialogComponent implements OnDestroy {
       const includeComparison = this.includeComparisonChart();
       const includeTir = this.includeTimeInRangeChart();
       const includeDiary = this.includeDetailedLog();
-      const includeAverages = this.includeAverages();
+      const includeAverages = true;
       const comparisonChartImage = includeComparison
         ? this.renderComparisonChart(records)
         : null;

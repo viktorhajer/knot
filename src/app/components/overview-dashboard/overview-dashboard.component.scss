@@ -44,10 +44,17 @@
   margin-bottom: 0.4rem;
 }
 
-.chart-legend span {
+.chart-legend-item {
   align-items: center;
+  background: #fff;
+  border: 1px solid #dce8f8;
+  border-radius: 999px;
+  color: #35527c;
+  cursor: default;
   display: inline-flex;
+  font: inherit;
   gap: 0.35rem;
+  padding: 0.16rem 0.55rem;
 }
 
 .chart-legend i {
@@ -309,6 +316,39 @@
   border-bottom: 0;
   color: #204f94;
   font-weight: 700;
+}
+
+.daily-trend-chart-container {
+  height: 15rem;
+  margin-bottom: 0.65rem;
+  position: relative;
+}
+
+.daily-trend-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.6rem;
+  margin-bottom: 0.65rem;
+}
+
+.daily-trend-legend-item {
+  align-items: center;
+  background: #fff;
+  border: 1px solid #dce8f8;
+  border-radius: 999px;
+  color: #35527c;
+  cursor: default;
+  display: inline-flex;
+  font-size: 0.82rem;
+  gap: 0.38rem;
+  padding: 0.2rem 0.55rem;
+}
+
+.daily-trend-legend-dot {
+  border-radius: 50%;
+  display: inline-block;
+  height: 0.55rem;
+  width: 0.55rem;
 }
 
 @media (max-width: 68rem) {

@@ -297,13 +297,16 @@ export function reportDocument(data: ReportPdfData): TDocumentDefinitions {
       const diaryEntries = records.flatMap((record) => record.diaryEntries);
       const insulin = records.flatMap((record) => record.insulinAdministrations);
       const medicines = records.flatMap((record) => record.medicines);
-      const entries = buildDailyLogEntries(
-        measurements,
-        diaryEntries,
-        insulin,
-        medicines,
-        numberFormat,
-      );
+      const entries = [
+        ...buildDailyLogEntries(
+          measurements,
+          diaryEntries,
+          insulin,
+          medicines,
+          numberFormat,
+        ),
+        ...buildSleepLogEntries(records),
+      ].sort((a, b) => minutesFromTime(a.time) - minutesFromTime(b.time));
       if (!entries.length) {
         dayBlocks.push({
           unbreakable: true,
@@ -468,6 +471,27 @@ function buildDailyVariability(records: DailyRecord[]): DailyVariabilityPoint[] 
       stats: variabilityStats(values),
     };
   });
+}
+
+function buildSleepLogEntries(records: DailyRecord[]): Array<{ time: string; description: string; color: string }> {
+  const entries: Array<{ time: string; description: string; color: string }> = [];
+  for (const record of records) {
+    if (!record.sleep) {
+      continue;
+    }
+    if (record.sleep.wakeUpTime) {
+      entries.push({ time: record.sleep.wakeUpTime, description: 'Ébredés', color: '#475569' });
+    }
+    if (record.sleep.bedTime) {
+      entries.push({ time: record.sleep.bedTime, description: 'Lefekvés', color: '#475569' });
+    }
+  }
+  return entries;
+}
+
+function minutesFromTime(time: string): number {
+  const [hours, minutes] = time.split(':').map(Number);
+  return hours * 60 + minutes;
 }
 
 export async function downloadReportPdf(data: ReportPdfData): Promise<void> {

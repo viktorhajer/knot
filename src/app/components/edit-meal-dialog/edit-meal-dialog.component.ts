@@ -1,6 +1,14 @@
 import { ChangeDetectorRef, Component, ElementRef, inject, output, viewChild } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
-import { DiaryEntryChange, DiaryEntrySelection, MedicineChange, MedicineSelection } from '../../models/daily-record.model';
+import {
+  DiaryEntryChange,
+  DiaryEntrySelection,
+  MedicineChange,
+  MedicineSelection,
+  SleepChange,
+  SleepKind,
+  SleepSelection,
+} from '../../models/daily-record.model';
 
 @Component({
   selector: 'app-edit-meal-dialog',
@@ -13,22 +21,37 @@ export class EditMealDialogComponent {
   private readonly deleteConfirmDialog = viewChild.required<ElementRef<HTMLDialogElement>>('deleteConfirmDialog');
   private readonly form = viewChild.required(NgForm);
   private readonly changeDetector = inject(ChangeDetectorRef);
-  private selection!: DiaryEntrySelection | MedicineSelection;
+  protected selection: DiaryEntrySelection | MedicineSelection | SleepSelection | null = null;
   readonly changed = output<DiaryEntryChange>();
   readonly medicineChanged = output<MedicineChange>();
+  readonly sleepChanged = output<SleepChange>();
 
   protected time = '';
   protected description = '';
+  protected sleepKind: SleepKind = 'wakeUpTime';
   protected descriptionError = false;
 
-  open(selection: DiaryEntrySelection | MedicineSelection): void {
+  open(selection: DiaryEntrySelection | MedicineSelection | SleepSelection): void {
     this.selection = selection;
-    const entry = 'diaryEntry' in selection ? selection.diaryEntry : selection.medicine;
-    const [hour, minute] = entry.time.split(':');
+    const time = 'diaryEntry' in selection
+      ? selection.diaryEntry.time
+      : 'medicine' in selection
+        ? selection.medicine.time
+        : selection.time;
+    const [hour, minute] = time.split(':');
     this.time = `${hour.padStart(2, '0')}:${minute}`;
-    this.description = entry.description;
+    this.description = 'diaryEntry' in selection
+      ? selection.diaryEntry.description
+      : 'medicine' in selection
+        ? selection.medicine.description
+        : '';
+    this.sleepKind = 'kind' in selection ? selection.kind : 'wakeUpTime';
     this.descriptionError = false;
-    this.form().resetForm({ time: this.time, description: this.description });
+    this.form().resetForm({
+      time: this.time,
+      description: this.description,
+      sleepKind: this.sleepKind,
+    });
     this.changeDetector.detectChanges();
     this.dialog().nativeElement.showModal();
   }
@@ -38,15 +61,24 @@ export class EditMealDialogComponent {
   }
 
   protected save(form: NgForm): void {
-    this.descriptionError = !this.description.trim();
+    if (!this.selection) {
+      return;
+    }
+    this.descriptionError = !this.isSleepSelection(this.selection) && !this.description.trim();
     if (form.invalid || this.descriptionError) {
       return;
     }
     const selection = this.selection;
-    const fields = { time: this.time, description: this.description.trim() };
-    if ('diaryEntry' in selection) {
+    if (this.isSleepSelection(selection)) {
+      this.sleepChanged.emit({
+        selection,
+        sleep: { kind: this.sleepKind, time: this.time },
+      });
+    } else if ('diaryEntry' in selection) {
+      const fields = { time: this.time, description: this.description.trim() };
       this.changed.emit({ selection, diaryEntry: { ...selection.diaryEntry, ...fields } });
     } else {
+      const fields = { time: this.time, description: this.description.trim() };
       this.medicineChanged.emit({ selection, medicine: { ...selection.medicine, ...fields } });
     }
     this.close();
@@ -58,8 +90,14 @@ export class EditMealDialogComponent {
 
   protected confirmDelete(): void {
     this.deleteConfirmDialog().nativeElement.close();
+    if (!this.selection) {
+      this.close();
+      return;
+    }
     const selection = this.selection;
-    if ('diaryEntry' in selection) {
+    if (this.isSleepSelection(selection)) {
+      this.sleepChanged.emit({ selection, sleep: null });
+    } else if ('diaryEntry' in selection) {
       this.changed.emit({ selection, diaryEntry: null });
     } else {
       this.medicineChanged.emit({ selection, medicine: null });
@@ -69,5 +107,11 @@ export class EditMealDialogComponent {
 
   protected cancelDelete(): void {
     this.deleteConfirmDialog().nativeElement.close();
+  }
+
+  protected isSleepSelection(
+    selection: DiaryEntrySelection | MedicineSelection | SleepSelection | null,
+  ): selection is SleepSelection {
+    return !!selection && 'kind' in selection;
   }
 }

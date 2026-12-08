@@ -6,6 +6,7 @@ import {
   DailyRecord,
   InsulinAdministration,
   Medicine,
+  SleepPeriod,
 } from '../models/daily-record.model';
 
 @Injectable({ providedIn: 'root' })
@@ -27,6 +28,7 @@ export class DailyRecordCsvService {
         `${prefix(entry.description)}${entry.time} ${escape(entry.description)}`).join('|'),
       record.medicines.map((medicine) =>
         `${prefix(medicine.description)}${medicine.time} ${escape(medicine.description)}`).join('|'),
+      this.serializeSleepPeriod(record.sleep),
     ]), { delimiter: ';', newline: '\r\n' });
   }
 
@@ -43,8 +45,8 @@ export class DailyRecordCsvService {
 
     return result.data.map((row, index) => {
       const rowNumber = index + 1;
-      if (row.length !== 4 && row.length !== 5) {
-        throw new Error(`Row ${rowNumber}: expected 4 fields or 5 fields, got ${row.length}`);
+      if (row.length !== 4 && row.length !== 5 && row.length !== 6) {
+        throw new Error(`Row ${rowNumber}: expected 4 fields, 5 fields or 6 fields, got ${row.length}`);
       }
 
       const rawDate = row[0].trim();
@@ -67,6 +69,7 @@ export class DailyRecordCsvService {
         medicines: this.parseEntries(row[4] ?? '', rowNumber, 'medicine', (entry) =>
           this.parseMedicine(entry, rowNumber),
         ),
+        sleep: this.parseSleepPeriod(row[5] ?? '', rowNumber),
       };
     });
   }
@@ -141,6 +144,35 @@ export class DailyRecordCsvService {
       throw new Error(`Row ${row}: invalid medicine entry "${entry}"`);
     }
     return { time: this.parseTime(match[1], row), description: match[2].trim() };
+  }
+
+  private parseSleepPeriod(field: string, row: number): SleepPeriod | null {
+    const value = field.trim();
+    if (!value) {
+      return null;
+    }
+    const match = /^(\d{1,2}:\d{2})?\s*-\s*(\d{1,2}:\d{2})?$/.exec(value);
+    if (!match) {
+      throw new Error(`Row ${row}: invalid sleep period "${field}"`);
+    }
+    const wakeUpTime = match[1] ? this.parseTime(match[1], row) : null;
+    const bedTime = match[2] ? this.parseTime(match[2], row) : null;
+    if (!wakeUpTime && !bedTime) {
+      return null;
+    }
+    return {
+      wakeUpTime,
+      bedTime,
+    };
+  }
+
+  private serializeSleepPeriod(sleep: SleepPeriod | null | undefined): string {
+    const wakeUpTime = sleep?.wakeUpTime?.trim() ?? '';
+    const bedTime = sleep?.bedTime?.trim() ?? '';
+    if (!wakeUpTime && !bedTime) {
+      return '';
+    }
+    return `${wakeUpTime}-${bedTime}`;
   }
 
   private parseTime(value: string, row: number): string {

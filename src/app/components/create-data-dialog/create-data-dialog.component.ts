@@ -1,10 +1,11 @@
-import { ChangeDetectorRef, Component, ElementRef, inject, output, viewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, inject, input, output, viewChild } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
 import { DailyRecord } from '../../models/daily-record.model';
 
-type DataType = 'glucose' | 'insulin' | 'diaryEntry' | 'medicine';
+type DataType = 'glucose' | 'insulin' | 'diaryEntry' | 'medicine' | 'sleep';
 type MealType = 'r' | 'e' | 'v' | 'l';
 type MealRelation = 'AC' | 'PC' | '';
+type SleepType = 'wake' | 'bed';
 
 @Component({
   selector: 'app-create-data-dialog',
@@ -16,6 +17,8 @@ export class CreateDataDialogComponent {
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private readonly form = viewChild.required(NgForm);
   private readonly changeDetector = inject(ChangeDetectorRef);
+  readonly defaultWakeUpTime = input('');
+  readonly defaultBedTime = input('');
   readonly created = output<DailyRecord>();
 
   protected type: DataType = 'glucose';
@@ -24,6 +27,7 @@ export class CreateDataDialogComponent {
   protected glucoseLevel: number | null = null;
   protected meal: MealType = 'r';
   protected mealRelation: MealRelation = 'AC';
+  protected sleepType: SleepType = 'wake';
   protected description = '';
   protected descriptionError = false;
 
@@ -39,6 +43,7 @@ export class CreateDataDialogComponent {
       glucoseLevel: null,
       meal: 'r',
       mealRelation: 'AC',
+      sleepType: 'wake',
       description: '',
     });
     this.type = 'glucose';
@@ -47,6 +52,7 @@ export class CreateDataDialogComponent {
     this.glucoseLevel = null;
     this.meal = 'r';
     this.mealRelation = 'AC';
+    this.sleepType = 'wake';
     this.description = '';
     this.descriptionError = false;
     this.changeDetector.detectChanges();
@@ -63,6 +69,26 @@ export class CreateDataDialogComponent {
       this.mealRelation = '';
     } else if (this.mealRelation === '') {
       this.mealRelation = 'AC';
+    }
+  }
+
+  protected changeType(type: DataType): void {
+    this.type = type;
+    if (type !== 'sleep') {
+      return;
+    }
+    this.sleepType = 'wake';
+    const defaultTime = this.defaultTimeForSleepType(this.sleepType);
+    if (defaultTime) {
+      this.time = defaultTime;
+    }
+  }
+
+  protected changeSleepType(sleepType: SleepType): void {
+    this.sleepType = sleepType;
+    const defaultTime = this.defaultTimeForSleepType(sleepType);
+    if (defaultTime) {
+      this.time = defaultTime;
     }
   }
 
@@ -90,6 +116,10 @@ export class CreateDataDialogComponent {
       record.diaryEntries.push({ time: this.time, description: this.description.trim() });
     } else if (this.type === 'medicine') {
       record.medicines.push({ time: this.time, description: this.description.trim() });
+    } else if (this.type === 'sleep') {
+      record.sleep = this.sleepType === 'wake'
+        ? { wakeUpTime: this.time }
+        : { bedTime: this.time };
     } else {
       return;
     }
@@ -102,5 +132,9 @@ export class CreateDataDialogComponent {
       return true;
     }
     return (this.type === 'diaryEntry' || this.type === 'medicine') && !this.description.trim();
+  }
+
+  private defaultTimeForSleepType(type: SleepType): string {
+    return type === 'wake' ? this.defaultWakeUpTime().trim() : this.defaultBedTime().trim();
   }
 }

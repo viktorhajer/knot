@@ -5,9 +5,10 @@
   </div>
   <form #form="ngForm" ngNativeValidate (ngSubmit)="add(form)">
     <label for="data-type">Adat típusa</label>
-    <select id="data-type" name="type" [(ngModel)]="type">
+    <select id="data-type" name="type" [ngModel]="type" (ngModelChange)="changeType($event)">
       <option value="glucose">Vércukorszint mérés</option>
       <option value="insulin">Inzulin beadása</option>
+      <option value="sleep">Alvás dokumentálása</option>
       <option value="medicine">Gyógyszer beszedése</option>
       <option value="diaryEntry">Naplóbejegyzés rögzítése</option>
     </select>
@@ -35,6 +36,12 @@
           <option value="AC">Előtte</option>
           <option value="PC">Utána</option>
         }
+      </select>
+    } @else if (type === 'sleep') {
+      <label for="sleep-type">Alvás esemény</label>
+      <select id="sleep-type" name="sleepType" [ngModel]="sleepType" (ngModelChange)="changeSleepType($event)">
+        <option value="wake">Ébredés</option>
+        <option value="bed">Lefekvés</option>
       </select>
     } @else if (type === 'diaryEntry' || type === 'medicine') {
       <label for="meal-description">Bejegyzés</label>

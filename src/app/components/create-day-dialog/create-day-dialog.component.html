@@ -5,10 +5,19 @@
   </div>
   <form #form="ngForm" ngNativeValidate (ngSubmit)="save(form)">
     <section class="section">
+      <h3>Általános információk</h3>
       <div class="date-row">
         <div>
           <label for="day-date">Dátum</label>
           <input id="day-date" name="date" type="date" min="0001-01-01" max="9999-12-31" [(ngModel)]="date" required />
+        </div>
+        <div>
+          <label for="wake-up-time">Ébredés</label>
+          <input id="wake-up-time" name="wakeUpTime" type="time" [(ngModel)]="wakeUpTime" />
+        </div>
+        <div>
+          <label for="bed-time">Lefekvés</label>
+          <input id="bed-time" name="bedTime" type="time" [(ngModel)]="bedTime" />
         </div>
         <label class="checkbox-label" for="needle-replaced">
           <input id="needle-replaced" name="needleReplaced" type="checkbox" [(ngModel)]="needleReplaced" />

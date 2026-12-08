@@ -49,6 +49,10 @@ export class SampleDataService {
         { time: '07:00', description: 'Gyógyszer' },
         { time: '19:30', description: 'Gyógyszer' },
       ],
+      sleep: {
+        wakeUpTime: '06:30',
+        bedTime: '22:30',
+      },
     };
   }
 

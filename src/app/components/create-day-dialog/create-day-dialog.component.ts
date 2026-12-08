@@ -29,9 +29,13 @@ export class CreateDayDialogComponent {
   private readonly form = viewChild.required(NgForm);
   private readonly changeDetector = inject(ChangeDetectorRef);
   readonly defaultMedicineDiaryDescription = input('');
+  readonly defaultWakeUpTime = input('');
+  readonly defaultBedTime = input('');
   readonly created = output<DailyRecord>();
 
   protected date = '';
+  protected wakeUpTime = '';
+  protected bedTime = '';
   protected needleReplaced = false;
   protected glucoseFields: GlucoseField[] = [];
   protected insulinTimes = ['', '', '', ''];
@@ -42,6 +46,8 @@ export class CreateDayDialogComponent {
     const now = new Date();
     const pad = (value: number) => String(value).padStart(2, '0');
     this.date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+    this.wakeUpTime = this.normalize(this.defaultWakeUpTime());
+    this.bedTime = this.normalize(this.defaultBedTime());
     this.needleReplaced = false;
     this.glucoseFields = MEASUREMENT_COLUMNS.map((column) => ({
       title: column.title,
@@ -55,6 +61,8 @@ export class CreateDayDialogComponent {
     this.validationError = '';
     this.form().resetForm({
       date: this.date,
+      wakeUpTime: this.wakeUpTime,
+      bedTime: this.bedTime,
       needleReplaced: false,
     });
     this.changeDetector.detectChanges();
@@ -165,6 +173,12 @@ export class CreateDayDialogComponent {
       insulinAdministrations,
       diaryEntries,
       medicines,
+      sleep: this.normalize(this.wakeUpTime) || this.normalize(this.bedTime)
+        ? {
+          wakeUpTime: this.normalize(this.wakeUpTime) || null,
+          bedTime: this.normalize(this.bedTime) || null,
+        }
+        : null,
     });
     this.close();
   }
@@ -174,14 +188,15 @@ export class CreateDayDialogComponent {
   }
 
   private hasAnyEnteredData(): boolean {
-    return this.needleReplaced ||
+    return this.needleReplaced || !!this.normalize(this.wakeUpTime) || !!this.normalize(this.bedTime) ||
       this.glucoseFields.some((field) => this.normalize(field.time) || field.glucoseLevel !== null) ||
       this.insulinTimes.some((time) => this.normalize(time)) ||
       this.diaryRows.some((row) => this.normalize(row.time) || this.normalize(row.description) || row.isMedicine);
   }
 
   private hasAnySavableData(): boolean {
-    return this.glucoseFields.some((field) => this.normalize(field.time) && field.glucoseLevel !== null) ||
+    return !!this.normalize(this.wakeUpTime) || !!this.normalize(this.bedTime) ||
+      this.glucoseFields.some((field) => this.normalize(field.time) && field.glucoseLevel !== null) ||
       this.insulinTimes.some((time) => this.normalize(time)) ||
       this.diaryRows.some((row) => this.normalize(row.time) && this.normalize(row.description));
   }

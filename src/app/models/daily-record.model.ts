@@ -22,6 +22,11 @@ export interface Medicine {
   description: string;
 }
 
+export interface SleepPeriod {
+  wakeUpTime?: LocalTime | null;
+  bedTime?: LocalTime | null;
+}
+
 export interface DailyRecord {
   /** Calendar date in YYYY-MM-DD format. */
   date: string;
@@ -30,6 +35,7 @@ export interface DailyRecord {
   insulinAdministrations: InsulinAdministration[];
   diaryEntries: DiaryEntry[];
   medicines: Medicine[];
+  sleep?: SleepPeriod | null;
 }
 
 export interface MeasurementSelection {
@@ -69,6 +75,19 @@ export interface MedicineSelection {
 export interface MedicineChange {
   selection: MedicineSelection;
   medicine: Medicine | null;
+}
+
+export type SleepKind = 'wakeUpTime' | 'bedTime';
+
+export interface SleepSelection {
+  record: DailyRecord;
+  kind: SleepKind;
+  time: LocalTime;
+}
+
+export interface SleepChange {
+  selection: SleepSelection;
+  sleep: { kind: SleepKind; time: LocalTime } | null;
 }
 
 export interface NeedleReplacementChange {

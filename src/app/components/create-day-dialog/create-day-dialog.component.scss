@@ -38,9 +38,10 @@ form {
 }
 
 .date-row {
-  display: flex;
-  gap: 1rem;
+  display: grid;
+  gap: 0.75rem;
   align-items: end;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
 }
 
 .glucose-grid {

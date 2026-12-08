@@ -7,11 +7,11 @@ This project was generated using [Angular CLI](https://github.com/angular/angula
 Inject `DailyRecordCsvService` and call `await service.parseFile(file)` with a
 UTF-8 CSV or text `File`, or call `service.parseText(text)` for an already-read
 string. Both return daily records in file order; `parseFile` returns a promise.
-The file has no header and each row contains five semicolon-separated fields:
+The file has no header and each row contains six semicolon-separated fields:
 date (`YYYY-MM-DD`), blood glucose entries (`H:mm-meal-mealRelation-value`), insulin times
 (`H:mm`), meals (`H:mm-carbohydrates description`, or `H:mm--description`
-when carbohydrates are unspecified), and medicines (`H:mm description`).
-The medicines field may be empty; older four-field rows are also supported. Multiple entries in a
+when carbohydrates are unspecified), medicines (`H:mm description`), and alvás (`ébredés-lefekvés`, például `5:00-19:10`).
+The medicines and alvás fields may be empty; older four-field and five-field rows are also supported. Multiple entries in a
 field are separated by `|`; an empty field represents an empty list. Standard
 CSV quoting can be used when a field contains a semicolon. Decimal values may
 use a period or comma. An exported meal or medicine entry beginning with `!`
@@ -89,15 +89,22 @@ When there are no records, use the centered **Import** and **Add data** buttons
 to get started. Date filters and the full toolbar appear when records exist.
 The default filter range is the last 5 days and can be changed in
 **Beállítások**; the selected value is persisted in browser local storage.
+Az **Ébredés** és **Lefekvés** alapértelmezett időpontjai is beállíthatók itt;
+ezekkel indul a **Nap rögzítése** ablak két alvás mezője, és a **Rögzítés**
+ablakban az alvás eseménytípus választásakor az időpont.
 Use **Add data** to add a glucose measurement, insulin administration, or
 meal or medicine manually. New entries are added to an existing record for the selected
 date, or create a new record. Manual meals do not specify carbohydrates. The
-dialog uses local date and time and can be closed without saving.
+dialog uses local date and time and can be closed without saving. A külön
+**Alvás dokumentálása** opcióval ugyanitt rögzíthető egy `Ébredés` vagy
+`Lefekvés` időpont is.
 Selecting bedtime sets the meal relation to "Kihagy" and disables it. For
 other meals, the relation can be "Előtte" or "Utána"; changing from bedtime
 to another meal selects "Előtte". Meals, medicines and insulin
 administrations are displayed together in chronological order in the
 "Napló" column; medicine descriptions are prefixed with "Gyógyszer: ".
+Az alvás mező két külön naplóbejegyzésként jelenik meg: `xx:xx Ébredés` és
+`xx:xx Lefekvés`.
 In **Nap rögzítése**, setting a diary row to **Gyógyszer?** can auto-fill the
 description from **Beállítások**. The default medicine text is empty and is
 persisted in browser local storage.
@@ -115,6 +122,8 @@ or close the dialog without deleting it.
 Click a meal to edit its time and description, delete it, or close the dialog
 without changing it. Editing a meal preserves its recorded carbohydrates.
 Medicines can likewise be edited or deleted by clicking them in the table.
+Az alvás (`Ébredés`/`Lefekvés`) bejegyzések is szerkeszthetők kattintással:
+időpont módosítható, az eseménytípus váltható, és törölhetők is.
 Deleting the last item in a daily record removes its row.
 **Clear table** requires confirmation and clears all records, including records
 outside the active date filter.

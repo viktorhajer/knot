@@ -89,6 +89,16 @@
                           <span class="history-time">{{ entry.time }}</span>
                           <span class="history-text">{{ entry.diaryEntry.description }}</span>
                         </button>
+                      } @else if (entry.kind === 'sleepWake') {
+                        <button type="button" class="sleep history-entry-button sleep-entry" [attr.aria-label]="'Alvás szerkesztése: ' + row.date + ' ' + entry.time + ' Ébredés'" (click)="editMealDialog.open({ record: row.record, kind: 'wakeUpTime', time: entry.time })">
+                          <span class="history-time">{{ entry.time }}</span>
+                          <span class="history-text">Ébredés</span>
+                        </button>
+                      } @else if (entry.kind === 'sleepBed') {
+                        <button type="button" class="sleep history-entry-button sleep-entry" [attr.aria-label]="'Alvás szerkesztése: ' + row.date + ' ' + entry.time + ' Lefekvés'" (click)="editMealDialog.open({ record: row.record, kind: 'bedTime', time: entry.time })">
+                          <span class="history-time">{{ entry.time }}</span>
+                          <span class="history-text">Lefekvés</span>
+                        </button>
                       } @else {
                         <button type="button" class="medicine history-entry-button" [attr.aria-label]="'Gyógyszer szerkesztése: ' + row.date + ' ' + entry.time + ' ' + entry.medicine.description" (click)="editMealDialog.open({ record: row.record, medicine: entry.medicine, index: entry.index })">
                           <span class="history-time">{{ entry.time }}</span>
@@ -135,7 +145,7 @@
   </div>
 </div>
 <app-edit-measurement-dialog #editDialog (changed)="measurementChanged.emit($event)" />
-<app-edit-meal-dialog #editMealDialog (changed)="diaryEntryChanged.emit($event)" (medicineChanged)="medicineChanged.emit($event)" />
+<app-edit-meal-dialog #editMealDialog (changed)="diaryEntryChanged.emit($event)" (medicineChanged)="medicineChanged.emit($event)" (sleepChanged)="sleepChanged.emit($event)" />
 <app-glucose-chart-dialog #chartDialog />
 <app-measurement-trend-dialog #trendDialog />
 <dialog #insulinDialog class="confirm-dialog" aria-labelledby="insulin-delete-title" aria-describedby="insulin-delete-question">

@@ -195,12 +195,16 @@
       <input id="default-medicine-diary-description" #defaultMedicineDiaryDescriptionInput type="text" [value]="defaultMedicineDiaryDescription()" />
       <label for="default-date-filter-last-days">Alapértelmezett dátumszűrő (utolsó ennyi nap)</label>
       <input id="default-date-filter-last-days" #defaultDateFilterLastDaysInput type="number" min="1" step="1" [value]="defaultDateFilterLastDays()" />
+      <label for="default-wake-up-time">Alapértelmezett Ébredés időpont</label>
+      <input id="default-wake-up-time" #defaultWakeUpTimeInput type="time" [value]="defaultWakeUpTime()" />
+      <label for="default-bed-time">Alapértelmezett Lefekvés időpont</label>
+      <input id="default-bed-time" #defaultBedTimeInput type="time" [value]="defaultBedTime()" />
     </div>
     @if (settingsError()) {
       <p class="error" role="alert">{{ settingsError() }}</p>
     }
     <div class="dialog-actions">
-      <button type="button" (click)="saveSettings(needleWarningDaysInput.value, needleWarningAdministrationsInput.value, tirLowerBoundInput.value, tirUpperBoundInput.value, defaultMedicineDiaryDescriptionInput.value, defaultDateFilterLastDaysInput.value)">Mentés</button>
+      <button type="button" (click)="saveSettings(needleWarningDaysInput.value, needleWarningAdministrationsInput.value, tirLowerBoundInput.value, tirUpperBoundInput.value, defaultMedicineDiaryDescriptionInput.value, defaultDateFilterLastDaysInput.value, defaultWakeUpTimeInput.value, defaultBedTimeInput.value)">Mentés</button>
     </div>
   </dialog>
   <dialog #warningsDialog class="warnings-dialog" aria-labelledby="warnings-title">
@@ -220,8 +224,8 @@
       }
     </div>
   </dialog>
-  <app-create-data-dialog #createDialog (created)="addRecord($event)" />
-  <app-create-day-dialog #createDayDialog [defaultMedicineDiaryDescription]="defaultMedicineDiaryDescription()" (created)="addRecord($event)" />
+  <app-create-data-dialog #createDialog [defaultWakeUpTime]="defaultWakeUpTime()" [defaultBedTime]="defaultBedTime()" (created)="addRecord($event)" />
+  <app-create-day-dialog #createDayDialog [defaultMedicineDiaryDescription]="defaultMedicineDiaryDescription()" [defaultWakeUpTime]="defaultWakeUpTime()" [defaultBedTime]="defaultBedTime()" (created)="addRecord($event)" />
   <app-report-dialog #reportDialog />
   @if (loading()) {
     <p role="status">Fájl beolvasása...</p>
@@ -244,7 +248,7 @@
       @if (showOverview() && !invalidDateRange()) {
         <app-overview-dashboard [records]="filteredRecords()" [dateFrom]="dateFrom()" [dateTo]="dateTo()" [tirLowerBound]="tirLowerBound()" [tirUpperBound]="tirUpperBound()" [warnings]="warnings()" />
       } @else if (filteredRecords().length) {
-        <app-daily-record-table [records]="filteredRecords()" [compactView]="compactView()" [highlightDailyExtremes]="highlightDailyExtremes()" (measurementChanged)="changeMeasurement($event)" (insulinDeleted)="deleteInsulin($event)" (diaryEntryChanged)="changeDiaryEntry($event)" (medicineChanged)="changeMedicine($event)" (needleReplacementChanged)="changeNeedleReplacement($event)" />
+        <app-daily-record-table [records]="filteredRecords()" [compactView]="compactView()" [highlightDailyExtremes]="highlightDailyExtremes()" (measurementChanged)="changeMeasurement($event)" (insulinDeleted)="deleteInsulin($event)" (diaryEntryChanged)="changeDiaryEntry($event)" (medicineChanged)="changeMedicine($event)" (sleepChanged)="changeSleep($event)" (needleReplacementChanged)="changeNeedleReplacement($event)" />
       } @else if (!invalidDateRange()) {
         <section class="filtered-empty-state" role="status" aria-labelledby="filtered-empty-title">
           <h2 id="filtered-empty-title">Nincs találat a szűrésre</h2>

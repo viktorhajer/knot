@@ -1,6 +1,6 @@
 import { Component, computed, ElementRef, input, output, signal, viewChild } from '@angular/core';
 import { GLUCOSE_DANGEROUSLY_HIGH_THRESHOLD, GLUCOSE_GREEN_MAX, GLUCOSE_GREEN_MIN, GLUCOSE_HIGH_THRESHOLD, GLUCOSE_LOW_THRESHOLD } from '../../constant';
-import { BloodGlucoseMeasurement, DailyRecord, DiaryEntryChange, MeasurementChange, InsulinSelection, MedicineChange, NeedleReplacementChange } from '../../models/daily-record.model';
+import { BloodGlucoseMeasurement, DailyRecord, DiaryEntryChange, MeasurementChange, InsulinSelection, MedicineChange, NeedleReplacementChange, SleepChange } from '../../models/daily-record.model';
 import { MEASUREMENT_COLUMNS, measurementColumnIndex } from '../../models/measurement-columns';
 import { EditMeasurementDialogComponent } from '../edit-measurement-dialog/edit-measurement-dialog.component';
 import { EditMealDialogComponent } from '../edit-meal-dialog/edit-meal-dialog.component';
@@ -32,6 +32,7 @@ export class DailyRecordTableComponent {
   readonly insulinDeleted = output<InsulinSelection>();
   readonly diaryEntryChanged = output<DiaryEntryChange>();
   readonly medicineChanged = output<MedicineChange>();
+  readonly sleepChanged = output<SleepChange>();
   readonly needleReplacementChanged = output<NeedleReplacementChange>();
   private readonly insulinDialog = viewChild.required<ElementRef<HTMLDialogElement>>('insulinDialog');
   private readonly averageFormat = new Intl.NumberFormat('hu-HU', { maximumFractionDigits: 2 });
@@ -107,6 +108,10 @@ export class DailyRecordTableComponent {
               time: administration.time, administration, index, kind: 'insulin' as const,
             })),
             ...record.medicines.map((medicine, index) => ({ time: medicine.time, medicine, index, kind: 'medicine' as const })),
+            ...(record.sleep ? [
+              ...(record.sleep.wakeUpTime ? [{ time: record.sleep.wakeUpTime, kind: 'sleepWake' as const }] : []),
+              ...(record.sleep.bedTime ? [{ time: record.sleep.bedTime, kind: 'sleepBed' as const }] : []),
+            ] : []),
           ].sort((a, b) => this.compareTimes(a.time, b.time)),
         };
       })

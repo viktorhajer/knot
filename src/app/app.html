@@ -49,7 +49,7 @@
         <article class="stat-card stat-blue">
           <span class="stat-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z" /></svg></span>
           <div>
-            <h2>Átlag vércukorszint</h2>
+            <h2>Átlag</h2>
             <p class="stat-value">{{ summary().average }} <small>mmol/L</small></p>
             <p class="stat-note">Az időszak átlaga</p>
           </div>
@@ -68,6 +68,14 @@
             <h2>Legmagasabb</h2>
             <p class="stat-value">{{ summary().max }} <small>mmol/L</small></p>
             <p class="stat-note">Az időszak maximuma</p>
+          </div>
+        </article>
+        <article class="stat-card stat-amber">
+          <span class="stat-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12c2.2 0 2.2-6 4.4-6s2.2 12 4.4 12 2.2-12 4.4-12 2.2 6 4.4 6" /></svg></span>
+          <div>
+            <h2>Ingadozás</h2>
+            <p class="stat-value">{{ summary().variabilityCv === null ? '–' : summary().variabilityCv + '%' }}</p>
+            <p class="stat-note">Összesített CV</p>
           </div>
         </article>
         <article class="stat-card stat-green">

@@ -67,7 +67,7 @@ export class App implements OnDestroy {
   protected readonly dateTo = signal(this.todayDate());
   protected readonly compactView = signal(false);
   protected readonly highlightDailyExtremes = signal(false);
-  protected readonly showOverview = signal(false);
+  protected readonly showOverview = signal(true);
   protected readonly viewFading = signal(false);
   protected readonly tableViewFading = signal(false);
   protected readonly clearSelectedOnly = signal(true);
@@ -88,8 +88,12 @@ export class App implements OnDestroy {
       .filter((level) => Number.isFinite(level));
     const inRange = levels.filter((level) => level >= this.tirLowerBound() && level <= this.tirUpperBound()).length;
     const days = dates.length ? this.daysBetweenDates(dates[0], dates[dates.length - 1]) + 1 : 0;
+    const mean = levels.length ? levels.reduce((sum, level) => sum + level, 0) / levels.length : 0;
+    const variance = levels.length > 1 ? levels.reduce((sum, level) => sum + ((level - mean) ** 2), 0) / levels.length : 0;
+    const sd = Math.sqrt(variance);
+    const cv = levels.length > 1 && mean > 0 ? (sd / mean) * 100 : null;
     return {
-      average: levels.length ? (levels.reduce((sum, level) => sum + level, 0) / levels.length).toFixed(2).replace('.', ',') : '–',
+      average: levels.length ? mean.toFixed(2).replace('.', ',') : '–',
       min: levels.length ? Math.min(...levels).toFixed(1).replace('.', ',') : '–',
       max: levels.length ? Math.max(...levels).toFixed(1).replace('.', ',') : '–',
       days,
@@ -97,6 +101,7 @@ export class App implements OnDestroy {
       count: levels.length,
       dailyAverage: days ? Math.round(levels.length / days) : 0,
       timeInRange: levels.length ? Math.round((inRange / levels.length) * 100) : null,
+      variabilityCv: cv === null ? null : Number(cv.toFixed(1)),
     };
   });
   protected readonly error = signal('');

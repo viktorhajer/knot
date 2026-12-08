@@ -93,13 +93,13 @@
 
 .stat-cards {
   display: grid;
-  gap: 0.75rem;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.6rem;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
 }
 
 @media (max-width: 80rem) {
   .stat-cards {
-    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
   }
 }
 
@@ -110,14 +110,15 @@
   border: 1px solid color-mix(in srgb, var(--accent) 25%, #fff);
   border-radius: 0.6rem;
   display: flex;
-  gap: 0.6rem;
+  gap: 0.5rem;
   min-width: 0;
-  padding: 0.7rem 0.8rem;
+  padding: 0.62rem 0.68rem;
 }
 
 .stat-blue { --accent: #1a56b8; }
 .stat-teal { --accent: #0e8a9a; }
 .stat-red { --accent: #c62828; }
+.stat-amber { --accent: #d97706; }
 .stat-green { --accent: #1f9d55; }
 .stat-purple { --accent: #5b2bb5; }
 .stat-orange { --accent: #d9560b; }
@@ -129,9 +130,9 @@
   color: var(--accent);
   display: inline-flex;
   flex: none;
-  height: 2.4rem;
+  height: 2.2rem;
   justify-content: center;
-  width: 2.4rem;
+  width: 2.2rem;
 }
 
 .stat-icon svg {

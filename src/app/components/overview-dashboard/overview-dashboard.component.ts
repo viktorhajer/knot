@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { ArcElement, Chart, LineController, LineElement, LinearScale, PieController, PointElement, Tooltip } from 'chart.js';
 import { DEFAULT_TIR_LOWER_BOUND, DEFAULT_TIR_UPPER_BOUND } from '../../constant';
 import { DailyRecord } from '../../models/daily-record.model';
+import { MEASUREMENT_COLUMNS, measurementColumnIndex } from '../../models/measurement-columns';
 import { createGlucoseRiskZones } from '../glucose-risk-zones/glucose-risk-zones';
 import { glucoseAxisBounds } from '../glucose-risk-zones/glucose-axis';
 import { GlucoseRiskZonesComponent } from '../glucose-risk-zones/glucose-risk-zones.component';
@@ -15,6 +16,31 @@ interface OverviewWarningItem {
   id: string;
   title: string;
   message: string;
+}
+
+interface MealPatternPoint {
+  title: string;
+  average: number | null;
+  count: number;
+}
+
+interface PostprandialDeltaRow {
+  date: string;
+  breakfast: number | null;
+  lunch: number | null;
+  dinner: number | null;
+}
+
+interface VariabilityStats {
+  mean: number;
+  sd: number;
+  cv: number;
+}
+
+interface DailyVariabilityPoint {
+  date: string;
+  count: number;
+  stats: VariabilityStats | null;
 }
 
 @Component({
@@ -48,6 +74,26 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
   protected lower: number | null = DEFAULT_TIR_LOWER_BOUND;
   protected upper: number | null = DEFAULT_TIR_UPPER_BOUND;
   protected levels: number[] = [];
+  protected mealPatternPoints: MealPatternPoint[] = [];
+  protected postprandialRows: PostprandialDeltaRow[] = [];
+  protected postprandialAverage: Omit<PostprandialDeltaRow, 'date'> = {
+    breakfast: null,
+    lunch: null,
+    dinner: null,
+  };
+  protected dailyVariability: DailyVariabilityPoint[] = [];
+  protected overallVariability: VariabilityStats | null = null;
+
+  protected get maxMealPatternAverage(): number {
+    const values = this.mealPatternPoints
+      .map((point) => point.average)
+      .filter((value): value is number => value !== null);
+    return values.length ? Math.max(...values) : 0;
+  }
+
+  protected get hasMealPatternData(): boolean {
+    return this.mealPatternPoints.some((point) => point.count > 0);
+  }
 
   protected get invalidRange(): boolean {
     return this.lower === null || this.upper === null || !Number.isFinite(this.lower) || !Number.isFinite(this.upper) ||
@@ -67,6 +113,15 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
 
   protected get percentage(): string {
     return this.tirResult ? this.percentageFormat.format(this.tirResult.percentage) : '';
+  }
+
+  protected formatSigned(value: number | null): string {
+    if (value === null) {
+      return '–';
+    }
+    const rounded = Number(value.toFixed(1));
+    const sign = rounded > 0 ? '+' : '';
+    return `${sign}${rounded.toFixed(1).replace('.', ',')}`;
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -110,7 +165,103 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
     this.resolvedDateTo = this.dateTo || dates[dates.length - 1] || '';
     this.days = comparisonDays(this.records);
     this.hasBelowAxisMeasurements = this.days.some((day) => day.measurements.some((measurement) => measurement.glucoseLevel < 3));
-    this.levels = this.records.flatMap((record) => record.bloodGlucoseMeasurements.map((measurement) => measurement.glucoseLevel));
+    this.levels = this.records
+      .flatMap((record) => record.bloodGlucoseMeasurements.map((measurement) => Number(measurement.glucoseLevel)))
+      .filter((level) => Number.isFinite(level));
+    const totals = MEASUREMENT_COLUMNS.map(() => ({ sum: 0, count: 0 }));
+    for (const record of this.records) {
+      for (const measurement of record.bloodGlucoseMeasurements) {
+        const index = measurementColumnIndex(measurement);
+        const level = Number(measurement.glucoseLevel);
+        if (index >= 0 && Number.isFinite(level)) {
+          totals[index].sum += level;
+          totals[index].count++;
+        }
+      }
+    }
+    this.mealPatternPoints = MEASUREMENT_COLUMNS.map((column, index) => {
+      const { sum, count } = totals[index];
+      return {
+        title: column.title,
+        average: count ? sum / count : null,
+        count,
+      };
+    });
+
+    this.postprandialRows = [...this.records]
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .map((record) => ({
+        date: record.date,
+        breakfast: this.postprandialDelta(record, 'r'),
+        lunch: this.postprandialDelta(record, 'e'),
+        dinner: this.postprandialDelta(record, 'v'),
+      }));
+
+    this.postprandialAverage = {
+      breakfast: this.averageNullable(this.postprandialRows.map((row) => row.breakfast)),
+      lunch: this.averageNullable(this.postprandialRows.map((row) => row.lunch)),
+      dinner: this.averageNullable(this.postprandialRows.map((row) => row.dinner)),
+    };
+
+    this.dailyVariability = [...this.records]
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .map((record) => {
+        const values = record.bloodGlucoseMeasurements
+          .map((measurement) => Number(measurement.glucoseLevel))
+          .filter((level) => Number.isFinite(level));
+        return {
+          date: record.date,
+          count: values.length,
+          stats: this.variabilityStats(values),
+        };
+      });
+
+    this.overallVariability = this.variabilityStats(this.levels);
+  }
+
+  private postprandialDelta(record: DailyRecord, meal: 'r' | 'e' | 'v'): number | null {
+    const pre = this.mealAverage(record, meal, 'AC');
+    const post = this.mealAverage(record, meal, 'PC');
+    if (pre === null || post === null) {
+      return null;
+    }
+    return post - pre;
+  }
+
+  private mealAverage(record: DailyRecord, meal: 'r' | 'e' | 'v', relation: 'AC' | 'PC'): number | null {
+    const values = record.bloodGlucoseMeasurements
+      .filter((measurement) =>
+        measurement.meal === meal &&
+        measurement.mealRelation === relation,
+      )
+      .map((measurement) => Number(measurement.glucoseLevel))
+      .filter((level) => Number.isFinite(level));
+    if (!values.length) {
+      return null;
+    }
+    return values.reduce((sum, value) => sum + value, 0) / values.length;
+  }
+
+  private averageNullable(values: Array<number | null>): number | null {
+    const filtered = values.filter((value): value is number => value !== null);
+    if (!filtered.length) {
+      return null;
+    }
+    return filtered.reduce((sum, value) => sum + value, 0) / filtered.length;
+  }
+
+  private variabilityStats(values: number[]): VariabilityStats | null {
+    if (!values.length) {
+      return null;
+    }
+    const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
+    const variance = values.reduce((sum, value) => sum + ((value - mean) ** 2), 0) / values.length;
+    const sd = Math.sqrt(variance);
+    return {
+      mean,
+      sd,
+      cv: mean === 0 ? 0 : (sd / Math.abs(mean)) * 100,
+    };
   }
 
   private refreshCompareChart(): void {

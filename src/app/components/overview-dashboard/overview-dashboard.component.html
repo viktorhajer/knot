@@ -19,6 +19,33 @@
       }
     </article>
 
+    <article class="overview-card variability-widget">
+      <h2>Ingadozás</h2>
+      @if (overallVariability; as overall) {
+        <div class="variability-summary" [class.variability-summary-alert]="overall.cv >= 36">
+          <strong>{{ overall.cv.toFixed(1).replace('.', ',') }}%</strong>
+          <span>Összesített CV (SD: {{ overall.sd.toFixed(1).replace('.', ',') }} mmol/L)</span>
+        </div>
+        <div class="variability-list" aria-label="Napi variabilitás">
+          @for (day of dailyVariability; track day.date) {
+            <div class="variability-row">
+              <span class="variability-date">{{ day.date }}</span>
+              <span class="variability-metric">
+                @if (day.stats) {
+                  CV: {{ day.stats.cv.toFixed(1).replace('.', ',') }}% • SD: {{ day.stats.sd.toFixed(1).replace('.', ',') }}
+                } @else {
+                  Nincs elég mérés
+                }
+              </span>
+            </div>
+          }
+        </div>
+      } @else {
+        <p role="status">A megadott dátumtartományban nincs elég mérés a variabilitás számításához.</p>
+      }
+      <p>A variabilitás az ingadozás mértékét mutatja. A CV ideálisan 36% alatt marad; magasabb értéknél nagyobb a vércukor „hullámvasút” kockázata.</p>
+    </article>
+
     <article class="overview-card tir-widget">
       <h2>Cél tartományban eltöltött idő</h2>
       <p>A céltartományon belüli mérések aránya (Time in Range, TIR). A kiválasztott időszakban mért értékek aránya; nem az időben eltöltött arány becslése.</p>
@@ -50,23 +77,90 @@
     </article>
   </div>
 
-  <article class="overview-card compare-widget">
-    <h2>Vércukorszint összehasonlítása: {{ resolvedDateFrom }} – {{ resolvedDateTo }}</h2>
-    @if (days.length) {
-      <div class="chart-legend" aria-label="Napok jelmagyarázata">
-        @for (day of days; track day.date) {
-          <span><i [style.background-color]="day.color" aria-hidden="true"></i>{{ day.date }}</span>
+  <div class="overview-right-column">
+    <article class="overview-card compare-widget">
+      <h2>Vércukor-görbék</h2>
+      @if (days.length) {
+        <div class="chart-legend" aria-label="Napok jelmagyarázata">
+          @for (day of days; track day.date) {
+            <span><i [style.background-color]="day.color" aria-hidden="true"></i>{{ day.date }}</span>
+          }
+        </div>
+        <div class="compare-chart-container">
+          <canvas #compareCanvas role="img" [attr.aria-label]="'Vércukorszint összehasonlítása: ' + resolvedDateFrom + ' – ' + resolvedDateTo"></canvas>
+        </div>
+        <app-glucose-risk-zones />
+        @if (hasBelowAxisMeasurements) {
+          <p role="status">A 3 mmol/L alatti mérések a diagramon nem láthatók.</p>
         }
-      </div>
-      <div class="compare-chart-container">
-        <canvas #compareCanvas role="img" [attr.aria-label]="'Vércukorszint összehasonlítása: ' + resolvedDateFrom + ' – ' + resolvedDateTo"></canvas>
-      </div>
-      <app-glucose-risk-zones />
-      @if (hasBelowAxisMeasurements) {
-        <p role="status">A 3 mmol/L alatti mérések a diagramon nem láthatók.</p>
+      } @else {
+        <p role="status">A megadott dátumtartományban nincs vércukormérés.</p>
       }
-    } @else {
-      <p role="status">A megadott dátumtartományban nincs vércukormérés.</p>
-    }
-  </article>
+    </article>
+
+    <article class="overview-card meal-pattern-widget">
+      <h2>Napszakos mintázat</h2>
+      @if (hasMealPatternData) {
+        <div class="meal-pattern-bars" role="img" aria-label="Napszakos átlag vércukorértékek">
+          @for (point of mealPatternPoints; track point.title) {
+            <div class="meal-pattern-row">
+              <span class="meal-pattern-label">{{ point.title }}</span>
+              <div class="meal-pattern-track" aria-hidden="true">
+                <span class="meal-pattern-fill" [style.width.%]="point.average === null || maxMealPatternAverage <= 0 ? 0 : (point.average / maxMealPatternAverage) * 100"></span>
+              </div>
+              <span class="meal-pattern-value">
+                @if (point.average === null) {
+                  –
+                } @else {
+                  {{ point.average.toFixed(1).replace('.', ',') }} mmol/L
+                }
+              </span>
+            </div>
+          }
+        </div>
+      } @else {
+        <p role="status">A megadott dátumtartományban nincs elég mérés a bontáshoz.</p>
+      }
+      <p>Az értékek napszakonként mutatják az átlagolt vércukorszintet. Így gyorsan látszik, melyik étkezés környékén tér el leginkább a mintázat.</p>
+    </article>
+
+    <article class="overview-card postprandial-widget">
+      <h2>Étkezési ugrás</h2>
+      @if (postprandialRows.length) {
+        <div class="postprandial-table-wrap">
+          <table class="postprandial-table" aria-label="Étkezés előtti és utáni ugrás napi bontásban">
+            <thead>
+              <tr>
+                <th scope="col">Nap</th>
+                <th scope="col">Reggeli</th>
+                <th scope="col">Ebéd</th>
+                <th scope="col">Vacsora</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of postprandialRows; track row.date) {
+                <tr>
+                  <th scope="row">{{ row.date }}</th>
+                  <td>{{ formatSigned(row.breakfast) }}</td>
+                  <td>{{ formatSigned(row.lunch) }}</td>
+                  <td>{{ formatSigned(row.dinner) }}</td>
+                </tr>
+              }
+            </tbody>
+            <tfoot>
+              <tr>
+                <th scope="row">Átlag</th>
+                <td>{{ formatSigned(postprandialAverage.breakfast) }}</td>
+                <td>{{ formatSigned(postprandialAverage.lunch) }}</td>
+                <td>{{ formatSigned(postprandialAverage.dinner) }}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      } @else {
+        <p role="status">A megadott dátumtartományban nincs mérés az étkezési ugrás számításához.</p>
+      }
+      <p>Ez a mutató azt jelzi, átlagosan mennyit emelkedik a vércukor étkezés után. A magasabb ugrások tartósan erősebb étkezés utáni kilengésre utalhatnak.</p>
+    </article>
+  </div>
 </section>

@@ -8,6 +8,9 @@
     <legend>Tartalom</legend>
     <label><input type="checkbox" [ngModel]="includeComparisonChart()" (ngModelChange)="includeComparisonChart.set($event)" /> Vércukor-görbék</label>
     <label><input type="checkbox" [ngModel]="includeTimeInRangeChart()" (ngModelChange)="includeTimeInRangeChart.set($event)" /> Cél tartományban eltöltött idő diagram</label>
+    <label><input type="checkbox" [ngModel]="includeMealPattern()" (ngModelChange)="includeMealPattern.set($event)" /> Napszakos mintázat</label>
+    <label><input type="checkbox" [ngModel]="includePostprandial()" (ngModelChange)="includePostprandial.set($event)" /> Étkezési ugrás</label>
+    <label><input type="checkbox" [ngModel]="includeVariability()" (ngModelChange)="includeVariability.set($event)" /> Ingadozás</label>
     <label><input type="checkbox" [ngModel]="includeDetailedLog()" (ngModelChange)="includeDetailedLog.set($event)" /> Részletes napló</label>
   </fieldset>
   @if (error()) {

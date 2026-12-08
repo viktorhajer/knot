@@ -18,11 +18,37 @@ export interface ReportPdfData {
   records: DailyRecord[];
   includeComparisonChart: boolean;
   includeTimeInRangeChart: boolean;
+  includeMealPattern: boolean;
+  includePostprandial: boolean;
+  includeVariability: boolean;
   includeDetailedLog: boolean;
   includeAverages: boolean;
   comparisonChartImage: string | null;
   timeInRangeChartImage: string | null;
   timeInRangeSummary: TimeInRangeSummary | null;
+}
+
+interface MealPatternPoint {
+  title: string;
+  average: number | null;
+}
+
+interface PostprandialRow {
+  date: string;
+  breakfast: number | null;
+  lunch: number | null;
+  dinner: number | null;
+}
+
+interface VariabilityStats {
+  mean: number;
+  sd: number;
+  cv: number;
+}
+
+interface DailyVariabilityPoint {
+  date: string;
+  stats: VariabilityStats | null;
 }
 
 export function reportDocument(data: ReportPdfData): TDocumentDefinitions {
@@ -36,7 +62,7 @@ export function reportDocument(data: ReportPdfData): TDocumentDefinitions {
 
   if (data.includeComparisonChart && data.comparisonChartImage) {
     content.push(
-      { text: 'Összehasonlító diagram', style: 'heading' },
+      { text: 'Vércukor-görbék', style: 'heading' },
       {
         columns: [
           { width: '*', stack: [{ image: data.comparisonChartImage, fit: [640, 280] }] },
@@ -56,7 +82,6 @@ export function reportDocument(data: ReportPdfData): TDocumentDefinitions {
     );
   }
 
-  content.push({ text: 'Táblázat (egyszerűsített nézet)', style: 'heading' });
   const tableBody: (string | { text: string; bold: true })[][] = [
     ['Dátum', ...MEASUREMENT_COLUMNS.map((column) => column.title)],
   ];
@@ -94,26 +119,171 @@ export function reportDocument(data: ReportPdfData): TDocumentDefinitions {
   });
 
   if (data.includeTimeInRangeChart) {
-    content.push({ text: 'Cél tartományban eltöltött idő diagram (TIR)', style: 'heading' });
+    const tirSection: Content[] = [
+      { text: 'Cél tartományban eltöltött idő diagram (TIR)', style: 'heading' },
+    ];
     if (data.timeInRangeSummary) {
-      content.push({
+      tirSection.push({
         text: `Céltartomány: ${numberFormat.format(data.timeInRangeSummary.lower)}–${numberFormat.format(data.timeInRangeSummary.upper)} mmol/L; ${data.timeInRangeSummary.inRange} / ${data.timeInRangeSummary.total} mérés (${averageFormat.format(data.timeInRangeSummary.percentage)}%)`,
         margin: [0, 0, 0, 4],
       });
     }
     if (data.timeInRangeChartImage) {
-      content.push({
+      tirSection.push({
         image: data.timeInRangeChartImage,
         fit: [220, 220],
         alignment: 'center',
         margin: [0, 0, 0, 8],
       });
     } else {
-      content.push({
+      tirSection.push({
         text: 'A kiválasztott időszakban nincs vércukormérés.',
         margin: [0, 0, 0, 8],
       });
     }
+    content.push({
+      unbreakable: true,
+      stack: tirSection,
+    });
+  }
+
+  if (data.includeMealPattern) {
+    const mealPattern = buildMealPattern(sortedRecords);
+    const maxAverage = mealPattern
+      .map((point) => point.average)
+      .filter((value): value is number => value !== null)
+      .reduce((max, value) => (value > max ? value : max), 0);
+    const trackWidth = 240;
+    const trackHeight = 8;
+    const mealPatternRows: Content[] = mealPattern.map((point) => {
+      const ratio = point.average === null || maxAverage <= 0 ? 0 : point.average / maxAverage;
+      const fillWidth = Math.max(0, Math.min(trackWidth, trackWidth * ratio));
+      return {
+        columns: [
+          { width: 130, text: point.title, color: '#35527c', fontSize: 9 },
+          {
+            width: trackWidth,
+            canvas: [
+              { type: 'rect', x: 0, y: 1, w: trackWidth, h: trackHeight, r: 4, color: '#e8eef8' },
+              { type: 'rect', x: 0, y: 1, w: fillWidth, h: trackHeight, r: 4, color: '#2f72d6' },
+            ],
+          },
+          {
+            width: 95,
+            text: point.average === null ? '–' : `${averageFormat.format(point.average)} mmol/L`,
+            color: '#2f72d6',
+            fontSize: 9,
+            alignment: 'right',
+          },
+        ],
+        columnGap: 10,
+        margin: [0, 0, 0, 6],
+      };
+    });
+    content.push({
+      unbreakable: true,
+      stack: [
+        { text: 'Napszakos mintázat', style: 'heading' },
+        {
+          text: 'Az értékek napszakonként mutatják az átlagolt vércukorszintet. Így gyorsan látszik, melyik étkezés környékén tér el leginkább a mintázat.',
+          margin: [0, 0, 0, 6],
+        },
+        ...mealPatternRows,
+      ],
+      margin: [0, 0, 0, 6],
+    });
+  }
+
+  if (data.includePostprandial) {
+    const postprandialRows = buildPostprandialRows(sortedRecords);
+    const postprandialAverage = {
+      breakfast: averageNullable(postprandialRows.map((row) => row.breakfast)),
+      lunch: averageNullable(postprandialRows.map((row) => row.lunch)),
+      dinner: averageNullable(postprandialRows.map((row) => row.dinner)),
+    };
+    const postprandialTable: string[][] = [
+      ['Nap', 'Reggeli', 'Ebéd', 'Vacsora'],
+      ...postprandialRows.map((row) => [
+        row.date,
+        formatSigned(row.breakfast, averageFormat),
+        formatSigned(row.lunch, averageFormat),
+        formatSigned(row.dinner, averageFormat),
+      ]),
+      [
+        'Átlag',
+        formatSigned(postprandialAverage.breakfast, averageFormat),
+        formatSigned(postprandialAverage.lunch, averageFormat),
+        formatSigned(postprandialAverage.dinner, averageFormat),
+      ],
+    ];
+    content.push({
+      unbreakable: true,
+      stack: [
+        { text: 'Étkezési ugrás', style: 'heading' },
+        {
+          text: 'Ez a mutató azt jelzi, átlagosan mennyit emelkedik a vércukor étkezés után. A magasabb ugrások tartósan erősebb étkezés utáni kilengésre utalhatnak.',
+          margin: [0, 0, 0, 6],
+        },
+        {
+          table: {
+            headerRows: 1,
+            widths: [74, '*', '*', '*'],
+            body: postprandialTable,
+          },
+          margin: [0, 0, 0, 6],
+          fontSize: 9,
+        },
+      ],
+    });
+  }
+
+  if (data.includeVariability) {
+    const dailyVariability = buildDailyVariability(sortedRecords);
+    const allValues = sortedRecords
+      .flatMap((record) => record.bloodGlucoseMeasurements)
+      .map((measurement) => Number(measurement.glucoseLevel))
+      .filter((level) => Number.isFinite(level));
+    const overallVariability = variabilityStats(allValues);
+
+    const variabilityTable: string[][] = [
+      ['Nap', 'Érték'],
+      ...dailyVariability.map((day) => [
+        day.date,
+        day.stats
+          ? `CV: ${averageFormat.format(day.stats.cv)}% • SD: ${averageFormat.format(day.stats.sd)}`
+          : 'Nincs elég mérés',
+      ]),
+    ];
+
+    const variabilityStack: Content[] = [{ text: 'Ingadozás', style: 'heading' }];
+    if (overallVariability) {
+      variabilityStack.push({
+        text: `Összesített CV: ${averageFormat.format(overallVariability.cv)}% (SD: ${averageFormat.format(overallVariability.sd)} mmol/L)`,
+        margin: [0, 0, 0, 6],
+      });
+    } else {
+      variabilityStack.push({
+        text: 'A megadott dátumtartományban nincs elég mérés a variabilitás számításához.',
+        margin: [0, 0, 0, 6],
+      });
+    }
+    variabilityStack.push({
+      table: {
+        headerRows: 1,
+        widths: [74, '*'],
+        body: variabilityTable,
+      },
+      margin: [0, 0, 0, 6],
+      fontSize: 9,
+    });
+    variabilityStack.push({
+      text: 'A variabilitás az ingadozás mértékét mutatja. A CV ideálisan 36% alatt marad; magasabb értéknél nagyobb a vércukor „hullámvasút” kockázata.',
+    });
+
+    content.push({
+      unbreakable: true,
+      stack: variabilityStack,
+    });
   }
 
   if (data.includeDetailedLog) {
@@ -121,7 +291,7 @@ export function reportDocument(data: ReportPdfData): TDocumentDefinitions {
     for (const record of sortedRecords) {
       grouped.set(record.date, [...(grouped.get(record.date) ?? []), record]);
     }
-    content.push({ text: 'Napló (napokra bontva)', style: 'heading' });
+    const dayBlocks: Content[] = [];
     for (const [date, records] of grouped.entries()) {
       const measurements = records.flatMap((record) => record.bloodGlucoseMeasurements);
       const diaryEntries = records.flatMap((record) => record.diaryEntries);
@@ -134,19 +304,59 @@ export function reportDocument(data: ReportPdfData): TDocumentDefinitions {
         medicines,
         numberFormat,
       );
-      content.push({ text: date, style: 'subheading' });
       if (!entries.length) {
-        content.push({ text: 'Ezen a napon nincs naplóbejegyzés.', margin: [0, 0, 0, 6] });
+        dayBlocks.push({
+          unbreakable: true,
+          stack: [
+            { text: date, style: 'subheading' },
+            { text: 'Ezen a napon nincs naplóbejegyzés.', margin: [0, 0, 0, 6] },
+          ],
+        });
         continue;
       }
+      const dayStack: Content[] = [{ text: date, style: 'subheading' }];
       for (const entry of entries) {
-        content.push({
+        dayStack.push({
           text: `${entry.time}  –  ${entry.description}`,
           color: entry.color,
           margin: [0, 0, 0, 3],
         });
       }
-      content.push({ text: '' });
+      dayStack.push({ text: '' });
+      dayBlocks.push({
+        unbreakable: true,
+        stack: dayStack,
+      });
+    }
+
+    const columnBlocks: Content[] = [];
+    for (let i = 0; i < dayBlocks.length; i += 2) {
+      columnBlocks.push({
+        columns: [
+          { width: '*', stack: [dayBlocks[i]] },
+          { width: '*', stack: dayBlocks[i + 1] ? [dayBlocks[i + 1]] : [{ text: '' }] },
+        ],
+        columnGap: 20,
+      });
+    }
+
+    if (columnBlocks.length) {
+      content.push({
+        unbreakable: true,
+        stack: [
+          { text: 'Részletes napló', style: 'heading' },
+          columnBlocks[0],
+        ],
+      });
+      content.push(...columnBlocks.slice(1));
+    } else {
+      content.push({
+        unbreakable: true,
+        stack: [
+          { text: 'Részletes napló', style: 'heading' },
+          { text: 'A kiválasztott időszakban nincs naplóbejegyzés.', margin: [0, 0, 0, 6] },
+        ],
+      });
     }
   }
 
@@ -162,6 +372,102 @@ export function reportDocument(data: ReportPdfData): TDocumentDefinitions {
     },
     defaultStyle: { font: 'Roboto', fontSize: 10 },
   };
+}
+
+function buildMealPattern(records: DailyRecord[]): MealPatternPoint[] {
+  const totals = MEASUREMENT_COLUMNS.map(() => ({ sum: 0, count: 0 }));
+  for (const record of records) {
+    for (const measurement of record.bloodGlucoseMeasurements) {
+      const index = measurementColumnIndex(measurement);
+      if (index < 0) continue;
+      totals[index].sum += measurement.glucoseLevel;
+      totals[index].count++;
+    }
+  }
+  return MEASUREMENT_COLUMNS.map((column, index) => {
+    const { sum, count } = totals[index];
+    return {
+      title: column.title,
+      average: count ? sum / count : null,
+    };
+  });
+}
+
+function buildPostprandialRows(records: DailyRecord[]): PostprandialRow[] {
+  return records.map((record) => ({
+    date: record.date,
+    breakfast: postprandialDelta(record, 'r'),
+    lunch: postprandialDelta(record, 'e'),
+    dinner: postprandialDelta(record, 'v'),
+  }));
+}
+
+function postprandialDelta(record: DailyRecord, meal: 'r' | 'e' | 'v'): number | null {
+  const pre = mealAverage(record, meal, 'AC');
+  const post = mealAverage(record, meal, 'PC');
+  if (pre === null || post === null) {
+    return null;
+  }
+  return post - pre;
+}
+
+function mealAverage(record: DailyRecord, meal: 'r' | 'e' | 'v', relation: 'AC' | 'PC'): number | null {
+  const values = record.bloodGlucoseMeasurements
+    .filter((measurement) =>
+      measurement.meal === meal &&
+      measurement.mealRelation === relation)
+    .map((measurement) => Number(measurement.glucoseLevel))
+    .filter((level) => Number.isFinite(level));
+  if (!values.length) {
+    return null;
+  }
+  return values.reduce((sum, value) => sum + value, 0) / values.length;
+}
+
+function averageNullable(values: Array<number | null>): number | null {
+  const filtered = values.filter((value): value is number => value !== null);
+  if (!filtered.length) {
+    return null;
+  }
+  return filtered.reduce((sum, value) => sum + value, 0) / filtered.length;
+}
+
+function formatSigned(
+  value: number | null,
+  averageFormat: Intl.NumberFormat,
+): string {
+  if (value === null) {
+    return '–';
+  }
+  const rounded = Number(value.toFixed(1));
+  const sign = rounded > 0 ? '+' : '';
+  return `${sign}${averageFormat.format(rounded)}`;
+}
+
+function variabilityStats(values: number[]): VariabilityStats | null {
+  if (!values.length) {
+    return null;
+  }
+  const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
+  const variance = values.reduce((sum, value) => sum + ((value - mean) ** 2), 0) / values.length;
+  const sd = Math.sqrt(variance);
+  return {
+    mean,
+    sd,
+    cv: mean === 0 ? 0 : (sd / Math.abs(mean)) * 100,
+  };
+}
+
+function buildDailyVariability(records: DailyRecord[]): DailyVariabilityPoint[] {
+  return records.map((record) => {
+    const values = record.bloodGlucoseMeasurements
+      .map((measurement) => Number(measurement.glucoseLevel))
+      .filter((level) => Number.isFinite(level));
+    return {
+      date: record.date,
+      stats: variabilityStats(values),
+    };
+  });
 }
 
 export async function downloadReportPdf(data: ReportPdfData): Promise<void> {

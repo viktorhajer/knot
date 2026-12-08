@@ -38,6 +38,9 @@ export class ReportDialogComponent implements OnDestroy {
   protected dateTo = '';
   protected readonly includeComparisonChart = signal(false);
   protected readonly includeTimeInRangeChart = signal(false);
+  protected readonly includeMealPattern = signal(false);
+  protected readonly includePostprandial = signal(false);
+  protected readonly includeVariability = signal(false);
   protected readonly includeDetailedLog = signal(false);
   protected readonly error = signal('');
   protected readonly loading = signal(false);
@@ -47,8 +50,11 @@ export class ReportDialogComponent implements OnDestroy {
     this.records.set(records);
     this.dateFrom = dateFrom || dates[0];
     this.dateTo = dateTo || dates[dates.length - 1];
-    this.includeComparisonChart.set(false);
-    this.includeTimeInRangeChart.set(false);
+    this.includeComparisonChart.set(true);
+    this.includeTimeInRangeChart.set(true);
+    this.includeMealPattern.set(true);
+    this.includePostprandial.set(true);
+    this.includeVariability.set(true);
     this.includeDetailedLog.set(false);
     this.error.set('');
     this.loading.set(false);
@@ -72,6 +78,9 @@ export class ReportDialogComponent implements OnDestroy {
       const records = this.records();
       const includeComparison = this.includeComparisonChart();
       const includeTir = this.includeTimeInRangeChart();
+      const includeMealPattern = this.includeMealPattern();
+      const includePostprandial = this.includePostprandial();
+      const includeVariability = this.includeVariability();
       const includeDiary = this.includeDetailedLog();
       const includeAverages = true;
       const comparisonChartImage = includeComparison
@@ -87,6 +96,9 @@ export class ReportDialogComponent implements OnDestroy {
         records,
         includeComparisonChart: includeComparison,
         includeTimeInRangeChart: includeTir,
+        includeMealPattern,
+        includePostprandial,
+        includeVariability,
         includeDetailedLog: includeDiary,
         includeAverages,
         comparisonChartImage,

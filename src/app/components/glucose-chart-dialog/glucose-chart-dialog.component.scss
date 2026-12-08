@@ -34,7 +34,7 @@ h2 {
   align-items: center;
   background: transparent;
   box-shadow: none;
-  color: #000;
+  color: var(--color-text);
   display: inline-flex;
   padding: 0.35rem;
 }
@@ -156,3 +156,4 @@ button:focus-visible {
   font-size: 1.5rem;
   padding: 0 0.25rem;
 }
+

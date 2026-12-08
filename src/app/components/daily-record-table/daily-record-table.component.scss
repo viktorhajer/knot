@@ -1,5 +1,5 @@
 .table-container {
-  background: #fff;
+  background: var(--color-empty-state-background);
   border-radius: 1rem;
   box-shadow:
     -8px 0 12px -10px var(--color-shadow),
@@ -11,9 +11,9 @@
 
 .legend {
   align-items: center;
-  border: 1px solid #e1e8f2;
+  border: 1px solid var(--color-ui-panel-border);
   border-radius: 0.6rem;
-  color: #3d4b63;
+  color: var(--color-ui-legend-text);
   display: inline-flex;
   flex-wrap: wrap;
   font-size: 0.85rem;
@@ -33,15 +33,15 @@
 }
 
 .trend-up {
-  color: #e8590c;
+  color: var(--color-ui-trend-up);
 }
 
 .trend-down {
-  color: #0da55a;
+  color: var(--color-glucose-green);
 }
 
 table {
-  border: 1px solid #e1e8f2;
+  border: 1px solid var(--color-ui-panel-border);
   border-collapse: separate;
   border-radius: 0.8rem;
   border-spacing: 0;
@@ -91,13 +91,13 @@ table.compact-view {
 
 .sleep-entry .history-time,
 .sleep-entry .history-text {
-  color: #808080;
+  color: var(--color-ui-sleep-entry);
 }
 
 th,
 td {
   border-right: 0;
-  border-bottom: 1px solid #e1e8f2;
+  border-bottom: 1px solid var(--color-ui-panel-border);
   padding: 0.6rem;
   text-align: left;
   vertical-align: middle;
@@ -113,13 +113,13 @@ tfoot tr:last-child th {
 }
 
 tfoot {
-  background: #f3f7fc;
+  background: var(--color-ui-panel-background);
   font-weight: 600;
 }
 
 tfoot th {
   background: inherit;
-  color: #12305a;
+  color: var(--color-ui-heading);
   font-size: 1rem;
   font-weight: 700;
 }
@@ -130,8 +130,8 @@ tfoot small {
 }
 
 th {
-  background: #fff;
-  color: #12305a;
+  background: var(--color-empty-state-background);
+  color: var(--color-ui-heading);
   font-weight: 400;
   text-align: center;
 }
@@ -142,11 +142,11 @@ th:first-child {
 
 tbody tr:nth-child(odd),
 tbody tr:nth-child(even) {
-  background: #fff;
+  background: var(--color-empty-state-background);
 }
 
 .date {
-  color: #1a4f9c;
+  color: var(--color-ui-panel-text);
   font-size: 0.95rem;
   font-weight: 700;
   white-space: nowrap;
@@ -521,11 +521,11 @@ dialog h2 {
 }
 
 .dialog-actions button {
-  background: #fff;
-  border: 1px solid #a9cbf8;
+  background: var(--color-empty-state-background);
+  border: 1px solid var(--color-ui-action-border);
   border-radius: 0.7rem;
   box-shadow: none;
-  color: #2f65b4;
+  color: var(--color-ui-action-text);
   cursor: pointer;
   font: inherit;
   font-weight: 600;
@@ -533,13 +533,14 @@ dialog h2 {
 }
 
 .dialog-actions button:first-child {
-  background: linear-gradient(180deg, #3c88e7 0%, #2f72d6 100%);
-  border-color: #3b7ddf;
-  box-shadow: 0 6px 16px rgba(48, 113, 207, 0.28);
-  color: #fff;
+  background: linear-gradient(180deg, var(--color-ui-action-gradient-start) 0%, var(--color-ui-action-gradient-end) 100%);
+  border-color: var(--color-ui-action-border-strong);
+  box-shadow: 0 6px 16px var(--color-ui-action-shadow);
+  color: var(--color-empty-state-background);
 }
 
 .dialog-actions button:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
+

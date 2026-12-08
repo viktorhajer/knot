@@ -93,6 +93,23 @@
         <p class="error" role="alert">Adjon meg nem negatív határértékeket; az alsó határ nem lehet nagyobb a felsőnél.</p>
       }
     </article>
+
+    <article class="overview-card sleep-correlation-widget">
+      <h2>Alvás és reggeli éhgyomri mintázat</h2>
+      @if (hasSleepCorrelationData) {
+        <div class="sleep-correlation-chart-container">
+          <canvas #sleepCorrelationCanvas role="img" aria-label="Alvásidő és reggeli éhgyomri vércukor kombinált trenddiagram"></canvas>
+        </div>
+        <div class="sleep-correlation-legend" aria-label="Jelmagyarázat">
+          <span><i class="sleep-correlation-fasting" aria-hidden="true"></i>Éhgyomri vércukor (mmol/L)</span>
+          <span><i class="sleep-correlation-sleep" aria-hidden="true"></i>Előző éjszaka alvásideje (óra)</span>
+        </div>
+      } @else {
+        <p role="status">A megadott dátumtartományban nincs elég adat az alvás és éhgyomri vércukor együtt vizsgálatához.</p>
+      }
+      <p><strong>Mi ez:</strong> Kombinált trenddiagram, amely a mai éhgyomri vércukrot az előző éjszaka alvásidejével mutatja napokra bontva.</p>
+      <p><strong>Miért hasznos:</strong> Késői lefekvés vagy rövidebb alvás mellett gyakrabban emelkedhet a reggeli éhgyomri érték, így a mintázatok könnyebben felismerhetők.</p>
+    </article>
   </div>
 
   <div class="overview-right-column">

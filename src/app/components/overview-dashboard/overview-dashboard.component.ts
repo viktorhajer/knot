@@ -1,6 +1,6 @@
 import { AfterViewInit, Component, ElementRef, Input, OnChanges, OnDestroy, SimpleChanges, ViewChild, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ArcElement, CategoryScale, Chart, LineController, LineElement, LinearScale, PieController, PointElement, Tooltip } from 'chart.js';
+import { ArcElement, BarController, BarElement, CategoryScale, Chart, LineController, LineElement, LinearScale, PieController, PointElement, Tooltip } from 'chart.js';
 import { DEFAULT_TIR_LOWER_BOUND, DEFAULT_TIR_UPPER_BOUND } from '../../constant';
 import { DailyRecord } from '../../models/daily-record.model';
 import { MEASUREMENT_COLUMNS, measurementColumnIndex } from '../../models/measurement-columns';
@@ -10,7 +10,7 @@ import { GlucoseRiskZonesComponent } from '../glucose-risk-zones/glucose-risk-zo
 import { ComparisonDay, comparisonDays, timeInHours } from '../glucose-compare-dialog/glucose-comparison';
 import { TimeInRangeResult, timeInRange } from '../time-in-range-dialog/time-in-range';
 
-Chart.register(LineController, LineElement, LinearScale, CategoryScale, PointElement, PieController, ArcElement, Tooltip);
+Chart.register(LineController, LineElement, LinearScale, CategoryScale, PointElement, PieController, ArcElement, BarController, BarElement, Tooltip);
 
 interface OverviewWarningItem {
   id: string;
@@ -67,6 +67,7 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
   @ViewChild('compareCanvas') private compareCanvas?: ElementRef<HTMLCanvasElement>;
   @ViewChild('tirCanvas') private tirCanvas?: ElementRef<HTMLCanvasElement>;
   @ViewChild('dailyTrendCanvas') private dailyTrendCanvas?: ElementRef<HTMLCanvasElement>;
+  @ViewChild('sleepCorrelationCanvas') private sleepCorrelationCanvas?: ElementRef<HTMLCanvasElement>;
 
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly valueFormat = new Intl.NumberFormat('hu-HU', { maximumFractionDigits: 20 });
@@ -74,6 +75,7 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
   private compareChart: Chart<'line', { x: number; y: number }[]> | undefined;
   private tirChart: Chart<'pie', number[]> | undefined;
   private dailyTrendChart: Chart<'line', Array<number | null>, string> | undefined;
+  private sleepCorrelationChart: Chart<'bar' | 'line', Array<number | null>, string> | undefined;
   private compareActiveDatasetIndex: number | null = null;
   private dailyTrendActiveDatasetIndex: number | null = null;
   private viewReady = false;
@@ -96,6 +98,10 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
   protected overallVariability: VariabilityStats | null = null;
   protected dailyTrendDates: string[] = [];
   protected dailyTrendSeries: DailyTrendSeries[] = [];
+  protected sleepCorrelationDates: string[] = [];
+  protected sleepCorrelationSleepHours: Array<number | null> = [];
+  protected sleepCorrelationFastingLevels: Array<number | null> = [];
+  protected readonly sleepCorrelationFastingColor = '#2f72d6';
 
   protected get maxMealPatternAverage(): number {
     const values = this.mealPatternPoints
@@ -161,6 +167,12 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
     return this.dailyTrendSeries.some((series) => series.values.some((value) => value !== null));
   }
 
+  protected get hasSleepCorrelationData(): boolean {
+    return this.sleepCorrelationDates.some((_, index) =>
+      this.sleepCorrelationSleepHours[index] !== null || this.sleepCorrelationFastingLevels[index] !== null,
+    );
+  }
+
   protected formatSigned(value: number | null): string {
     if (value === null) {
       return '–';
@@ -189,6 +201,7 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
     this.refreshCompareChart();
     this.refreshTirChart();
     this.refreshDailyTrendChart();
+    this.refreshSleepCorrelationChart();
   }
 
   ngAfterViewInit(): void {
@@ -196,12 +209,14 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
     this.refreshCompareChart();
     this.refreshTirChart();
     this.refreshDailyTrendChart();
+    this.refreshSleepCorrelationChart();
   }
 
   ngOnDestroy(): void {
     this.compareChart?.destroy();
     this.tirChart?.destroy();
     this.dailyTrendChart?.destroy();
+    this.sleepCorrelationChart?.destroy();
   }
 
   protected changeBound(bound: 'lower' | 'upper', value: number | null): void {
@@ -327,6 +342,18 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
       { label: 'Időben a célban', unit: '%', color: '#1f9d55', values: dailyTir },
       { label: 'Átlagos étkezési ugrás', unit: 'mmol/L', color: '#7c3aed', values: dailyMealJump },
     ];
+
+    const sortedRecords = [...this.records].sort((a, b) => a.date.localeCompare(b.date));
+    this.sleepCorrelationDates = [];
+    this.sleepCorrelationSleepHours = [];
+    this.sleepCorrelationFastingLevels = [];
+    for (let index = 0; index < sortedRecords.length; index++) {
+      const current = sortedRecords[index];
+      const previous = index > 0 ? sortedRecords[index - 1] : null;
+      this.sleepCorrelationDates.push(current.date);
+      this.sleepCorrelationSleepHours.push(this.previousNightSleepHours(previous, current));
+      this.sleepCorrelationFastingLevels.push(this.fastingGlucose(current));
+    }
   }
 
   private postprandialDelta(record: DailyRecord, meal: 'r' | 'e' | 'v'): number | null {
@@ -350,6 +377,52 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
       return null;
     }
     return values.reduce((sum, value) => sum + value, 0) / values.length;
+  }
+
+  private fastingGlucose(record: DailyRecord): number | null {
+    const values = record.bloodGlucoseMeasurements
+      .filter((measurement) =>
+        measurement.meal === 'r' &&
+        measurement.mealRelation === 'AC',
+      )
+      .map((measurement) => Number(measurement.glucoseLevel))
+      .filter((level) => Number.isFinite(level));
+    if (!values.length) {
+      return null;
+    }
+    return values.reduce((sum, value) => sum + value, 0) / values.length;
+  }
+
+  private previousNightSleepHours(previousRecord: DailyRecord | null, currentRecord: DailyRecord): number | null {
+    const bedTime = previousRecord?.sleep?.bedTime ?? null;
+    const wakeUpTime = currentRecord.sleep?.wakeUpTime ?? null;
+    if (!bedTime || !wakeUpTime) {
+      return null;
+    }
+    const bedMinutes = this.parsedMinutesFromTime(bedTime);
+    const wakeMinutes = this.parsedMinutesFromTime(wakeUpTime);
+    if (bedMinutes === null || wakeMinutes === null) {
+      return null;
+    }
+    const rawDuration = wakeMinutes - bedMinutes;
+    const durationMinutes = rawDuration <= 0 ? rawDuration + 1440 : rawDuration;
+    if (durationMinutes <= 0 || durationMinutes > 1440) {
+      return null;
+    }
+    return durationMinutes / 60;
+  }
+
+  private parsedMinutesFromTime(value: string): number | null {
+    const match = /^(\d{1,2}):(\d{2})$/.exec(value.trim());
+    if (!match) {
+      return null;
+    }
+    const hours = Number(match[1]);
+    const minutes = Number(match[2]);
+    if (!Number.isInteger(hours) || !Number.isInteger(minutes) || hours < 0 || hours > 23 || minutes < 0 || minutes > 59) {
+      return null;
+    }
+    return hours * 60 + minutes;
   }
 
   private averageNullable(values: Array<number | null>): number | null {
@@ -515,6 +588,94 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
     });
 
     this.applyDailyTrendHighlight();
+  }
+
+  private refreshSleepCorrelationChart(): void {
+    this.sleepCorrelationChart?.destroy();
+    this.sleepCorrelationChart = undefined;
+    if (!this.sleepCorrelationCanvas || !this.sleepCorrelationDates.length || !this.hasSleepCorrelationData) {
+      return;
+    }
+
+    const colors = getComputedStyle(this.host.nativeElement);
+    const textColor = colors.getPropertyValue('--color-chart-text').trim();
+    const gridColor = colors.getPropertyValue('--color-chart-grid').trim();
+    const sleepBarColor = colors.getPropertyValue('--color-chart-sleep-correlation-bar').trim() || '#edf5ff';
+
+    this.sleepCorrelationChart = new Chart(this.sleepCorrelationCanvas.nativeElement, {
+      type: 'bar',
+      data: {
+        labels: this.sleepCorrelationDates,
+        datasets: [
+          {
+            type: 'line',
+            label: 'Éhgyomri vércukor (mmol/L)',
+            data: this.sleepCorrelationFastingLevels,
+            yAxisID: 'yGlucose',
+            borderColor: this.sleepCorrelationFastingColor,
+            backgroundColor: this.sleepCorrelationFastingColor,
+            pointBackgroundColor: this.sleepCorrelationFastingColor,
+            pointBorderColor: this.sleepCorrelationFastingColor,
+            pointRadius: 3,
+            pointHoverRadius: 4.5,
+            borderWidth: 2.2,
+            tension: 0.25,
+            spanGaps: true,
+            order: 0,
+          },
+          {
+            type: 'bar',
+            label: 'Előző éjszaka alvásideje (óra)',
+            data: this.sleepCorrelationSleepHours,
+            yAxisID: 'ySleep',
+            backgroundColor: sleepBarColor,
+            borderColor: sleepBarColor,
+            borderWidth: 1.2,
+            borderRadius: 4,
+            order: 1,
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: (context) => {
+                if (context.parsed.y === null || context.parsed.y === undefined) {
+                  return `${context.dataset.label}: –`;
+                }
+                const suffix = context.dataset.yAxisID === 'ySleep' ? ' óra' : ' mmol/L';
+                return `${context.dataset.label}: ${Number(context.parsed.y).toFixed(1).replace('.', ',')}${suffix}`;
+              },
+            },
+          },
+        },
+        scales: {
+          x: {
+            ticks: { color: textColor },
+            grid: { color: gridColor },
+          },
+          yGlucose: {
+            type: 'linear',
+            position: 'left',
+            ticks: { color: textColor },
+            grid: { color: gridColor },
+            title: { display: true, text: 'Éhgyomri vércukor (mmol/L)', color: textColor },
+          },
+          ySleep: {
+            type: 'linear',
+            position: 'right',
+            beginAtZero: true,
+            ticks: { color: textColor },
+            grid: { drawOnChartArea: false },
+            title: { display: true, text: 'Alvásidő (óra)', color: textColor },
+          },
+        },
+      },
+    });
   }
 
   private refreshCompareChart(): void {

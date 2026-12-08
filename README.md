@@ -84,6 +84,9 @@ measurements not classified into a table column. This measurement-based
 percentage is not an estimate of actual time spent in range. The default
 range is 3.9–7.8 mmol/L, can be changed in **Beállítások**, and is persisted
 in browser local storage.
+Az Overview felületen a TIR kártya alatt külön kombinált diagram mutatja
+napokra bontva a mai éhgyomri vércukrot és az előző éjszaka alvásidejét
+(kettős tengelyű: vonal + oszlop), saját jelmagyarázattal.
 
 When there are no records, use the centered **Import** and **Add data** buttons
 to get started. Date filters and the full toolbar appear when records exist.

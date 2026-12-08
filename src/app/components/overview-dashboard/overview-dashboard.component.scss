@@ -383,6 +383,43 @@
   width: 0.55rem;
 }
 
+.sleep-correlation-chart-container {
+  height: 16rem;
+  margin-bottom: 0.7rem;
+  position: relative;
+}
+
+.sleep-correlation-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 1rem;
+  justify-content: center;
+  margin-bottom: 0.65rem;
+}
+
+.sleep-correlation-legend span {
+  align-items: center;
+  color: #35527c;
+  display: inline-flex;
+  font-size: 0.84rem;
+  gap: 0.38rem;
+}
+
+.sleep-correlation-legend i {
+  border-radius: 999px;
+  display: inline-block;
+  height: 0.55rem;
+  width: 1rem;
+}
+
+.sleep-correlation-fasting {
+  background: #2f72d6;
+}
+
+.sleep-correlation-sleep {
+  background: var(--color-chart-sleep-correlation-bar);
+}
+
 @media (max-width: 68rem) {
   .overview-grid {
     grid-template-columns: 1fr;

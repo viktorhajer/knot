@@ -46,6 +46,24 @@
       <p>A variabilitás az ingadozás mértékét mutatja. A CV ideálisan 36% alatt marad; magasabb értéknél nagyobb a vércukor „hullámvasút” kockázata.</p>
     </article>
 
+    <article class="overview-card ehba1c-widget">
+      <h2>Becsült HbA1c (eHbA1c)</h2>
+      @if (estimatedHbA1cText; as value) {
+        <div class="ehba1c-value" aria-live="polite">
+          <strong>~{{ value }}%</strong>
+          <span>Becsült hosszú távú átlag a kiválasztott időszak mérései alapján.</span>
+        </div>
+      } @else {
+        <p role="status">A megadott dátumtartományban nincs elég mérés a becsléshez.</p>
+      }
+      <p><strong>Mi ez:</strong> A labor HbA1c becsült értéke az elmúlt időszak átlagos vércukorszintje alapján.</p>
+      <p><strong>Hogyan számoljuk:</strong> eHbA1c (%) = (átlagos vércukor [mmol/L] + 2,59) / 1,59.</p>
+      <p><strong>Ajánlott időintervallum:</strong> legalább 30 nap, ideálisan 90 nap.</p>
+      @if (intervalDays !== null && intervalDays < 30) {
+        <p class="warning">A jelenlegi időszak {{ intervalDays }} napos; a pontosabb becsléshez állítson be legalább 30 napot.</p>
+      }
+    </article>
+
     <article class="overview-card tir-widget">
       <h2>Cél tartományban eltöltött idő</h2>
       <p>A céltartományon belüli mérések aránya (Time in Range, TIR). A kiválasztott időszakban mért értékek aránya; nem az időben eltöltött arány becslése.</p>

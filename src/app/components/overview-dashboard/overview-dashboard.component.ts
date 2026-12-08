@@ -128,6 +128,35 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
     return this.tirResult ? this.percentageFormat.format(this.tirResult.percentage) : '';
   }
 
+  protected get estimatedHbA1c(): number | null {
+    if (!this.levels.length) {
+      return null;
+    }
+    const averageMmol = this.levels.reduce((sum, level) => sum + level, 0) / this.levels.length;
+    return (averageMmol + 2.59) / 1.59;
+  }
+
+  protected get estimatedHbA1cText(): string | null {
+    const value = this.estimatedHbA1c;
+    return value === null ? null : value.toFixed(1).replace('.', ',');
+  }
+
+  protected get intervalDays(): number | null {
+    if (!this.resolvedDateFrom || !this.resolvedDateTo) {
+      return null;
+    }
+    const from = this.parseIsoDate(this.resolvedDateFrom);
+    const to = this.parseIsoDate(this.resolvedDateTo);
+    if (!from || !to) {
+      return null;
+    }
+    const diffMs = to.getTime() - from.getTime();
+    if (diffMs < 0) {
+      return null;
+    }
+    return Math.floor(diffMs / 86_400_000) + 1;
+  }
+
   protected get hasDailyTrendData(): boolean {
     return this.dailyTrendSeries.some((series) => series.values.some((value) => value !== null));
   }
@@ -378,6 +407,25 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
     const g = Number.parseInt(clean.slice(2, 4), 16);
     const b = Number.parseInt(clean.slice(4, 6), 16);
     return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  }
+
+  private parseIsoDate(value: string): Date | null {
+    const parts = value.split('-');
+    if (parts.length !== 3) {
+      return null;
+    }
+    const [yearText, monthText, dayText] = parts;
+    const year = Number(yearText);
+    const month = Number(monthText);
+    const day = Number(dayText);
+    if (!Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day)) {
+      return null;
+    }
+    const date = new Date(Date.UTC(year, month - 1, day));
+    if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
+      return null;
+    }
+    return date;
   }
 
   private refreshDailyTrendChart(): void {

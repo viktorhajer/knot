@@ -78,6 +78,38 @@
   font-size: 2rem;
 }
 
+.ehba1c-value {
+  align-items: flex-start;
+  background: #edf5ff;
+  border: 1px solid #cfe0fb;
+  border-radius: 0.65rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin-bottom: 0.75rem;
+  padding: 0.6rem 0.75rem;
+}
+
+.ehba1c-value strong {
+  color: #2f72d6;
+  font-size: 1.6rem;
+  line-height: 1.1;
+}
+
+.ehba1c-value span {
+  color: #35527c;
+  font-size: 0.86rem;
+}
+
+.ehba1c-widget p {
+  margin: 0.45rem 0;
+}
+
+.ehba1c-widget .warning {
+  color: #d26b0e;
+  font-weight: 500;
+}
+
 .tir-chart-container {
   height: 12rem;
   margin: 0.8rem auto;

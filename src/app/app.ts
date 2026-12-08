@@ -1,4 +1,4 @@
-import { Component, computed, ElementRef, inject, OnDestroy, signal, viewChild } from '@angular/core';
+import { Component, computed, effect, ElementRef, inject, OnDestroy, signal, viewChild } from '@angular/core';
 import { DailyRecordTableComponent } from './components/daily-record-table/daily-record-table.component';
 import { DailyRecord, DiaryEntryChange, InsulinSelection, MeasurementChange, MedicineChange, NeedleReplacementChange, SleepChange } from './models/daily-record.model';
 import { measurementColumnIndex } from './models/measurement-columns';
@@ -8,6 +8,7 @@ import { CreateDataDialogComponent } from './components/create-data-dialog/creat
 import { ReportDialogComponent } from './components/report-dialog/report-dialog.component';
 import { CreateDayDialogComponent } from './components/create-day-dialog/create-day-dialog.component';
 import { OverviewDashboardComponent } from './components/overview-dashboard/overview-dashboard.component';
+import { AdviceTipsService } from './services/advice-tips.service';
 import {
   DEFAULT_DATE_FILTER_LAST_DAYS,
   DEFAULT_MEDICINE_DIARY_DESCRIPTION,
@@ -40,6 +41,7 @@ export class App implements OnDestroy {
   private static readonly DEFAULT_BED_TIME_STORAGE_KEY = 'defaultBedTime';
   private readonly csvService = inject(DailyRecordCsvService);
   private readonly sampleDataService = inject(SampleDataService);
+  private readonly adviceTipsService = inject(AdviceTipsService);
   private readonly warningsDialog = viewChild.required<ElementRef<HTMLDialogElement>>('warningsDialog');
   private readonly settingsDialog = viewChild.required<ElementRef<HTMLDialogElement>>('settingsDialog');
   private generation = 0;
@@ -75,6 +77,8 @@ export class App implements OnDestroy {
   protected readonly viewFading = signal(false);
   protected readonly tableViewFading = signal(false);
   protected readonly clearSelectedOnly = signal(true);
+  protected readonly adviceTipVisible = this.adviceTipsService.visible;
+  protected readonly currentAdvice = this.adviceTipsService.currentAdvice;
   protected readonly invalidDateRange = computed(
     () => !!this.dateFrom() && !!this.dateTo() && this.dateFrom() > this.dateTo(),
   );
@@ -147,6 +151,13 @@ export class App implements OnDestroy {
 
   constructor() {
     this.loadSettings();
+    effect(() => {
+      if (this.showOverview()) {
+        this.adviceTipsService.start();
+      } else {
+        this.adviceTipsService.stop();
+      }
+    });
   }
 
   ngOnDestroy(): void {
@@ -162,6 +173,7 @@ export class App implements OnDestroy {
       clearTimeout(this.compactViewFadeTimeoutId);
       this.compactViewFadeTimeoutId = null;
     }
+    this.adviceTipsService.stop();
   }
 
   protected addRecord(record: DailyRecord): void {

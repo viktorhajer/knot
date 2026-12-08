@@ -260,3 +260,58 @@ dialog h3 {
   margin: 0;
   width: 1rem;
 }
+
+.advice-tip-box {
+  align-items: flex-start;
+  background: var(--color-overview-info-background);
+  border: 1px solid var(--color-overview-info-border);
+  border-radius: 1rem;
+  box-shadow: 0 2px 8px var(--color-ui-soft-shadow);
+  display: inline-flex;
+  filter: blur(0);
+  gap: 0.65rem;
+  margin-left: auto;
+  max-width: 35rem;
+  opacity: 1;
+  padding: 0.9rem 1rem;
+  transition: opacity 260ms ease, filter 260ms ease;
+}
+
+.advice-tip-box-hidden {
+  filter: blur(4px);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.advice-tip-icon {
+  color: var(--color-overview-accent);
+  display: inline-flex;
+  flex: none;
+  margin-top: 0.18rem;
+}
+
+.advice-tip-icon svg {
+  height: 1.15rem;
+  width: 1.15rem;
+}
+
+.advice-tip-content {
+  color: var(--color-ui-secondary-text);
+  font-size: 1.02rem;
+  line-height: 1.35;
+  margin: 0;
+}
+
+.advice-tip-label {
+  color: var(--color-overview-accent);
+  font-weight: 700;
+  margin-right: 0.2rem;
+}
+
+@media (max-width: 48rem) {
+  .advice-tip-box {
+    margin-left: 0;
+    max-width: none;
+    width: 100%;
+  }
+}

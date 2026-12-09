@@ -21,6 +21,7 @@ export interface ReportPdfData {
   includeMealPattern: boolean;
   includePostprandial: boolean;
   includeVariability: boolean;
+  includeSleepCorrelation: boolean;
   includeDetailedLog: boolean;
   includeAverages: boolean;
   comparisonChartImage: string | null;
@@ -49,6 +50,12 @@ interface VariabilityStats {
 interface DailyVariabilityPoint {
   date: string;
   stats: VariabilityStats | null;
+}
+
+interface SleepCorrelationRow {
+  date: string;
+  fasting: number | null;
+  sleepHours: number | null;
 }
 
 export function reportDocument(data: ReportPdfData): TDocumentDefinitions {
@@ -286,6 +293,42 @@ export function reportDocument(data: ReportPdfData): TDocumentDefinitions {
     });
   }
 
+  if (data.includeSleepCorrelation) {
+    const sleepRows = buildSleepCorrelationRows(sortedRecords);
+    const hasSleepData = sleepRows.some((row) => row.fasting !== null || row.sleepHours !== null);
+    const sleepSection: Content[] = [{ text: 'Alvás és reggeli éhgyomri mintázat', style: 'heading' }];
+    if (hasSleepData) {
+      sleepSection.push({
+        table: {
+          headerRows: 1,
+          widths: [74, '*', '*'],
+          body: [
+            ['Nap', 'Éhgyomri vércukor (mmol/L)', 'Előző éjszaka alvásideje (óra)'],
+            ...sleepRows.map((row) => [
+              row.date,
+              row.fasting === null ? '–' : averageFormat.format(row.fasting),
+              row.sleepHours === null ? '–' : averageFormat.format(row.sleepHours),
+            ]),
+          ],
+        },
+        margin: [0, 0, 0, 6],
+        fontSize: 9,
+      });
+    } else {
+      sleepSection.push({
+        text: 'A megadott dátumtartományban nincs elég adat az alvás és éhgyomri vércukor együtt vizsgálatához.',
+        margin: [0, 0, 0, 6],
+      });
+    }
+    sleepSection.push({
+      text: 'Kombinált mintázat, amely a reggeli éhgyomri vércukrot az előző éjszaka alvásidejével mutatja napokra bontva.',
+    });
+    content.push({
+      unbreakable: true,
+      stack: sleepSection,
+    });
+  }
+
   if (data.includeDetailedLog) {
     const grouped = new Map<string, DailyRecord[]>();
     for (const record of sortedRecords) {
@@ -471,6 +514,62 @@ function buildDailyVariability(records: DailyRecord[]): DailyVariabilityPoint[] 
       stats: variabilityStats(values),
     };
   });
+}
+
+function buildSleepCorrelationRows(records: DailyRecord[]): SleepCorrelationRow[] {
+  return records.map((record, index) => {
+    const previousRecord = index > 0 ? records[index - 1] : null;
+    return {
+      date: record.date,
+      fasting: fastingGlucose(record),
+      sleepHours: previousNightSleepHours(previousRecord, record),
+    };
+  });
+}
+
+function fastingGlucose(record: DailyRecord): number | null {
+  const values = record.bloodGlucoseMeasurements
+    .filter((measurement) =>
+      measurement.meal === 'r' &&
+      measurement.mealRelation === 'AC')
+    .map((measurement) => Number(measurement.glucoseLevel))
+    .filter((level) => Number.isFinite(level));
+  if (!values.length) {
+    return null;
+  }
+  return values.reduce((sum, value) => sum + value, 0) / values.length;
+}
+
+function previousNightSleepHours(previousRecord: DailyRecord | null, currentRecord: DailyRecord): number | null {
+  const bedTime = previousRecord?.sleep?.bedTime ?? null;
+  const wakeUpTime = currentRecord.sleep?.wakeUpTime ?? null;
+  if (!bedTime || !wakeUpTime) {
+    return null;
+  }
+  const bedMinutes = parsedMinutesFromTime(bedTime);
+  const wakeMinutes = parsedMinutesFromTime(wakeUpTime);
+  if (bedMinutes === null || wakeMinutes === null) {
+    return null;
+  }
+  const rawDuration = wakeMinutes - bedMinutes;
+  const durationMinutes = rawDuration <= 0 ? rawDuration + 1440 : rawDuration;
+  if (durationMinutes <= 0 || durationMinutes > 1440) {
+    return null;
+  }
+  return durationMinutes / 60;
+}
+
+function parsedMinutesFromTime(value: string): number | null {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(value.trim());
+  if (!match) {
+    return null;
+  }
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  if (!Number.isInteger(hours) || !Number.isInteger(minutes) || hours < 0 || hours > 23 || minutes < 0 || minutes > 59) {
+    return null;
+  }
+  return hours * 60 + minutes;
 }
 
 function buildSleepLogEntries(records: DailyRecord[]): Array<{ time: string; description: string; color: string }> {

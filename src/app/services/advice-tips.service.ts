@@ -86,6 +86,30 @@ export class AdviceTipsService implements OnDestroy {
     this.scheduleRotation();
   }
 
+  showNextAdvice(): void {
+    if (!this.entries.length) {
+      this.currentAdvice.set(null);
+      return;
+    }
+
+    if (this.rotationTimeoutId !== null) {
+      clearTimeout(this.rotationTimeoutId);
+      this.rotationTimeoutId = null;
+    }
+    if (this.revealTimeoutId !== null) {
+      clearTimeout(this.revealTimeoutId);
+      this.revealTimeoutId = null;
+    }
+
+    this.visible.set(false);
+    this.revealTimeoutId = setTimeout(() => {
+      this.revealTimeoutId = null;
+      this.showRandomTip();
+      this.visible.set(true);
+      this.scheduleRotation();
+    }, AdviceTipsService.HIDE_DURATION_MS);
+  }
+
   stop(): void {
     if (this.rotationTimeoutId !== null) {
       clearTimeout(this.rotationTimeoutId);

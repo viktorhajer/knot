@@ -34,7 +34,6 @@
   display: inline-flex;
   font-style: normal;
   font-weight: 400;
-  gap: 0;
   letter-spacing: -0.02em;
   line-height: 1.1;
 }
@@ -44,6 +43,7 @@
   flex: none;
   height: 2.4rem;
   margin-right: 0.45rem;
+  overflow: visible;
 }
 
 .brand-logo-outline {
@@ -540,7 +540,6 @@ dialog h2 {
   border: 1px solid var(--a-gbr);
   border-radius: 50%;
   color: var(--a-atx);
-  cursor: pointer;
   display: inline-flex;
   height: 6rem;
   justify-content: center;

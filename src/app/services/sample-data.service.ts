@@ -21,6 +21,8 @@ export class SampleDataService {
       snackAfternoon: '16:00',
       dinner: '19:00',
     } as const;
+    const wakeUpTime = this.shiftTime('06:30', this.randomSleepShiftMinutes());
+    const bedTime = this.shiftTime('22:30', this.randomSleepShiftMinutes());
     return {
       date,
       needleReplaced: false,
@@ -50,8 +52,8 @@ export class SampleDataService {
         { time: '19:30', description: 'Gyógyszer' },
       ],
       sleep: {
-        wakeUpTime: '06:30',
-        bedTime: '22:30',
+        wakeUpTime,
+        bedTime,
       },
     };
   }
@@ -68,6 +70,12 @@ export class SampleDataService {
   private randomGlucose(min: number, max: number): number {
     const value = min + Math.random() * (max - min);
     return Math.round(value * 10) / 10;
+  }
+
+  private randomSleepShiftMinutes(): number {
+    const magnitude = Math.random() < 0.5 ? 60 : 120;
+    const sign = Math.random() < 0.5 ? -1 : 1;
+    return sign * magnitude;
   }
 
   private dateString(date: Date): string {

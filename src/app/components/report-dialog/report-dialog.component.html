@@ -11,6 +11,7 @@
     <label><input type="checkbox" [ngModel]="includeMealPattern()" (ngModelChange)="includeMealPattern.set($event)" /> Napszakos mintázat</label>
     <label><input type="checkbox" [ngModel]="includePostprandial()" (ngModelChange)="includePostprandial.set($event)" /> Étkezési ugrás</label>
     <label><input type="checkbox" [ngModel]="includeVariability()" (ngModelChange)="includeVariability.set($event)" /> Ingadozás</label>
+    <label><input type="checkbox" [ngModel]="includeSleepCorrelation()" (ngModelChange)="includeSleepCorrelation.set($event)" /> Alvás és reggeli éhgyomri mintázat</label>
     <label><input type="checkbox" [ngModel]="includeDetailedLog()" (ngModelChange)="includeDetailedLog.set($event)" /> Részletes napló</label>
   </fieldset>
   @if (error()) {

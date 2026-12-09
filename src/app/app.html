@@ -172,7 +172,16 @@
         }
       </div>
       @if (showOverview() && currentAdvice(); as advice) {
-        <aside class="advice-tip-box" [class.advice-tip-box-hidden]="!adviceTipVisible()" role="status" aria-live="polite">
+        <aside
+          class="advice-tip-box"
+          [class.advice-tip-box-hidden]="!adviceTipVisible()"
+          tabindex="0"
+          role="button"
+          aria-live="polite"
+          aria-label="Következő tipp megjelenítése"
+          (click)="showNextAdvice()"
+          (keydown.enter)="showNextAdvice()"
+          (keydown.space)="showNextAdvice(); $event.preventDefault()">
           <span class="advice-tip-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6" /><path d="M10 22h4" /><path d="M8 14a6 6 0 1 1 8 0c-.8.8-1.4 1.8-1.6 2.9H9.6C9.4 15.8 8.8 14.8 8 14z" /></svg>
           </span>
@@ -202,6 +211,8 @@
       <button class="close-icon" type="button" aria-label="Bezárás" (click)="closeSettingsDialog()">&#215;</button>
     </div>
     <div class="settings-fields">
+      <label for="default-date-filter-last-days">Alapértelmezett dátumszűrő (utolsó ennyi nap)</label>
+      <input id="default-date-filter-last-days" #defaultDateFilterLastDaysInput type="number" min="1" step="1" [value]="defaultDateFilterLastDays()" />
       <label for="needle-warning-days">Inzulinos toll tűcsere korlát (nap)</label>
       <input id="needle-warning-days" #needleWarningDaysInput type="number" min="1" step="1" [value]="needleReplacementWarningDays()" />
       <label for="needle-warning-administrations">Inzulinos toll tűcsere korlát (alkalom)</label>
@@ -212,8 +223,6 @@
       <input id="tir-upper-bound" #tirUpperBoundInput type="number" min="0" step="any" [value]="tirUpperBound()" />
       <label for="default-medicine-diary-description">Alapgyógyszer megnevezés és mennyiség</label>
       <input id="default-medicine-diary-description" #defaultMedicineDiaryDescriptionInput type="text" [value]="defaultMedicineDiaryDescription()" />
-      <label for="default-date-filter-last-days">Alapértelmezett dátumszűrő (utolsó ennyi nap)</label>
-      <input id="default-date-filter-last-days" #defaultDateFilterLastDaysInput type="number" min="1" step="1" [value]="defaultDateFilterLastDays()" />
       <label for="default-wake-up-time">Alapértelmezett Ébredés időpont</label>
       <input id="default-wake-up-time" #defaultWakeUpTimeInput type="time" [value]="defaultWakeUpTime()" />
       <label for="default-bed-time">Alapértelmezett Lefekvés időpont</label>
@@ -279,7 +288,7 @@
     <section class="empty-state" aria-labelledby="empty-state-title">
       <div class="empty-state-content">
         <div class="empty-state-icon-wrap">
-          <div class="empty-state-icon" role="button" tabindex="0" aria-label="Mintaadatok beszúrása" title="Mintaadatok beszúrása" (click)="insertSampleDays()" (keydown.enter)="insertSampleDays()" (keydown.space)="insertSampleDays()">
+          <div class="empty-state-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4" /><path d="m7 9 5-5 5 5" /><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4" /></svg>
           </div>
           <svg class="empty-state-sparkles" viewBox="0 0 28 28" fill="currentColor"><path d="M7 2l1.2 3.8L12 7l-3.8 1.2L7 12l-1.2-3.8L2 7l3.8-1.2L7 2Zm13 5 1 3 3 1-3 1-1 3-1-3-3-1 3-1 1-3Zm-3 10 .8 2.4L20 20l-2.2.6L17 23l-.8-2.4L14 20l2.2-.6.8-2.4Z" /></svg>
@@ -299,6 +308,10 @@
           <button type="button" class="empty-state-action-button" (click)="createDayDialog.open()">
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M8 2v4M16 2v4M3 10h18" /></svg>
             <span>Nap rögzítése</span>
+          </button>
+          <button type="button" class="empty-state-action-button" (click)="insertSampleDays()">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16" /><path d="M12 4v11" /><path d="m7.5 10.5 4.5 4.5 4.5-4.5" /></svg>
+            <span>Demo</span>
           </button>
         </div>
         <div class="empty-state-privacy" role="note" aria-label="Adatkezelési tájékoztató">

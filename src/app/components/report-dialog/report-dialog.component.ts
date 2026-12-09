@@ -41,6 +41,7 @@ export class ReportDialogComponent implements OnDestroy {
   protected readonly includeMealPattern = signal(false);
   protected readonly includePostprandial = signal(false);
   protected readonly includeVariability = signal(false);
+  protected readonly includeSleepCorrelation = signal(false);
   protected readonly includeDetailedLog = signal(false);
   protected readonly error = signal('');
   protected readonly loading = signal(false);
@@ -55,7 +56,8 @@ export class ReportDialogComponent implements OnDestroy {
     this.includeMealPattern.set(true);
     this.includePostprandial.set(true);
     this.includeVariability.set(true);
-    this.includeDetailedLog.set(false);
+    this.includeSleepCorrelation.set(true);
+    this.includeDetailedLog.set(true);
     this.error.set('');
     this.loading.set(false);
     this.changeDetector.detectChanges();
@@ -81,6 +83,7 @@ export class ReportDialogComponent implements OnDestroy {
       const includeMealPattern = this.includeMealPattern();
       const includePostprandial = this.includePostprandial();
       const includeVariability = this.includeVariability();
+      const includeSleepCorrelation = this.includeSleepCorrelation();
       const includeDiary = this.includeDetailedLog();
       const includeAverages = true;
       const comparisonChartImage = includeComparison
@@ -99,6 +102,7 @@ export class ReportDialogComponent implements OnDestroy {
         includeMealPattern,
         includePostprandial,
         includeVariability,
+        includeSleepCorrelation,
         includeDetailedLog: includeDiary,
         includeAverages,
         comparisonChartImage,

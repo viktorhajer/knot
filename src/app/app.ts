@@ -505,8 +505,12 @@ export class App implements OnDestroy {
   }
 
   protected insertSampleDays(): void {
-    this.records.set(this.sampleDataService.createSampleDays(3));
+    this.records.set(this.sampleDataService.createSampleDays(7));
     this.error.set('');
+  }
+
+  protected showNextAdvice(): void {
+    this.adviceTipsService.showNextAdvice();
   }
 
   private startOfLastDays(lastDays: number): string {

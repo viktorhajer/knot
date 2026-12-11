@@ -1,6 +1,7 @@
 import { ChangeDetectorRef, Component, ElementRef, inject, input, output, viewChild } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
-import { DailyRecord } from '../../models/daily-record.model';
+import { DailyRecord, SleepQuality } from '../../models/daily-record.model';
+import { DEFAULT_SLEEP_QUALITY, SLEEP_QUALITY_OPTIONS } from '../../models/sleep-quality';
 
 type DataType = 'glucose' | 'insulin' | 'diaryEntry' | 'medicine' | 'sleep';
 type MealType = 'r' | 'e' | 'v' | 'l';
@@ -28,6 +29,8 @@ export class CreateDataDialogComponent {
   protected meal: MealType = 'r';
   protected mealRelation: MealRelation = 'AC';
   protected sleepType: SleepType = 'wake';
+  protected sleepQuality: SleepQuality = DEFAULT_SLEEP_QUALITY;
+  protected readonly sleepQualityOptions = SLEEP_QUALITY_OPTIONS;
   protected description = '';
   protected descriptionError = false;
 
@@ -44,6 +47,7 @@ export class CreateDataDialogComponent {
       meal: 'r',
       mealRelation: 'AC',
       sleepType: 'wake',
+      sleepQuality: DEFAULT_SLEEP_QUALITY,
       description: '',
     });
     this.type = 'glucose';
@@ -53,6 +57,7 @@ export class CreateDataDialogComponent {
     this.meal = 'r';
     this.mealRelation = 'AC';
     this.sleepType = 'wake';
+    this.sleepQuality = DEFAULT_SLEEP_QUALITY;
     this.description = '';
     this.descriptionError = false;
     this.changeDetector.detectChanges();
@@ -118,7 +123,7 @@ export class CreateDataDialogComponent {
       record.medicines.push({ time: this.time, description: this.description.trim() });
     } else if (this.type === 'sleep') {
       record.sleep = this.sleepType === 'wake'
-        ? { wakeUpTime: this.time }
+        ? { wakeUpTime: this.time, quality: this.sleepQuality }
         : { bedTime: this.time };
     } else {
       return;

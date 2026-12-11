@@ -415,11 +415,23 @@
 }
 
 .sleep-correlation-fasting {
-  background: var(--color-overview-accent);
+  background: var(--color-stat-accent-red);
 }
 
 .sleep-correlation-sleep {
-  background: var(--color-chart-sleep-correlation-bar);
+  background: var(--color-chart-sleep-correlation-medium);
+}
+
+.sleep-correlation-sleep-low {
+  background: var(--color-chart-sleep-correlation-low);
+}
+
+.sleep-correlation-sleep-medium {
+  background: var(--color-chart-sleep-correlation-medium);
+}
+
+.sleep-correlation-sleep-high {
+  background: var(--color-chart-sleep-correlation-high);
 }
 
 @media (max-width: 68rem) {

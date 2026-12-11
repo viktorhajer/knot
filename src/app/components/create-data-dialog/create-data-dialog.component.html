@@ -43,6 +43,14 @@
         <option value="wake">Ébredés</option>
         <option value="bed">Lefekvés</option>
       </select>
+      @if (sleepType === 'wake') {
+        <label for="sleep-quality">Alvás minőség</label>
+        <select id="sleep-quality" name="sleepQuality" [(ngModel)]="sleepQuality">
+          @for (option of sleepQualityOptions; track option.value) {
+            <option [value]="option.value">{{ option.label }}</option>
+          }
+        </select>
+      }
     } @else if (type === 'diaryEntry' || type === 'medicine') {
       <label for="meal-description">Bejegyzés</label>
       <input id="meal-description" name="description" type="text" [(ngModel)]="description" required />

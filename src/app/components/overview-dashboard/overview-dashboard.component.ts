@@ -2,8 +2,9 @@ import { AfterViewInit, Component, ElementRef, Input, OnChanges, OnDestroy, Simp
 import { FormsModule } from '@angular/forms';
 import { ArcElement, BarController, BarElement, CategoryScale, Chart, LineController, LineElement, LinearScale, PieController, PointElement, Tooltip } from 'chart.js';
 import { DEFAULT_TIR_LOWER_BOUND, DEFAULT_TIR_UPPER_BOUND } from '../../constant';
-import { DailyRecord } from '../../models/daily-record.model';
+import { DailyRecord, SleepQuality } from '../../models/daily-record.model';
 import { MEASUREMENT_COLUMNS, measurementColumnIndex } from '../../models/measurement-columns';
+import { sleepQualityForWake, sleepQualityLabel } from '../../models/sleep-quality';
 import { createGlucoseRiskZones } from '../glucose-risk-zones/glucose-risk-zones';
 import { glucoseAxisBounds } from '../glucose-risk-zones/glucose-axis';
 import { GlucoseRiskZonesComponent } from '../glucose-risk-zones/glucose-risk-zones.component';
@@ -101,7 +102,8 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
   protected sleepCorrelationDates: string[] = [];
   protected sleepCorrelationSleepHours: Array<number | null> = [];
   protected sleepCorrelationFastingLevels: Array<number | null> = [];
-  protected readonly sleepCorrelationFastingColor = '#2f72d6';
+  protected sleepCorrelationQualities: Array<SleepQuality | null> = [];
+  protected readonly sleepCorrelationFastingColor = '#c62828';
 
   protected get maxMealPatternAverage(): number {
     const values = this.mealPatternPoints
@@ -347,12 +349,14 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
     this.sleepCorrelationDates = [];
     this.sleepCorrelationSleepHours = [];
     this.sleepCorrelationFastingLevels = [];
+    this.sleepCorrelationQualities = [];
     for (let index = 0; index < sortedRecords.length; index++) {
       const current = sortedRecords[index];
       const previous = index > 0 ? sortedRecords[index - 1] : null;
       this.sleepCorrelationDates.push(current.date);
       this.sleepCorrelationSleepHours.push(this.previousNightSleepHours(previous, current));
       this.sleepCorrelationFastingLevels.push(this.fastingGlucose(current));
+      this.sleepCorrelationQualities.push(sleepQualityForWake(current.sleep));
     }
   }
 
@@ -600,7 +604,7 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
     const colors = getComputedStyle(this.host.nativeElement);
     const textColor = colors.getPropertyValue('--color-chart-text').trim();
     const gridColor = colors.getPropertyValue('--color-chart-grid').trim();
-    const sleepBarColor = colors.getPropertyValue('--color-chart-sleep-correlation-bar').trim() || '#edf5ff';
+    const sleepBarColors = this.sleepCorrelationQualities.map((quality) => this.sleepBarColor(quality, colors));
 
     this.sleepCorrelationChart = new Chart(this.sleepCorrelationCanvas.nativeElement, {
       type: 'bar',
@@ -628,8 +632,8 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
             label: 'Előző éjszaka alvásideje (óra)',
             data: this.sleepCorrelationSleepHours,
             yAxisID: 'ySleep',
-            backgroundColor: sleepBarColor,
-            borderColor: sleepBarColor,
+            backgroundColor: sleepBarColors,
+            borderColor: sleepBarColors,
             borderWidth: 1.2,
             borderRadius: 4,
             order: 1,
@@ -647,8 +651,12 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
                 if (context.parsed.y === null || context.parsed.y === undefined) {
                   return `${context.dataset.label}: –`;
                 }
-                const suffix = context.dataset.yAxisID === 'ySleep' ? ' óra' : ' mmol/L';
-                return `${context.dataset.label}: ${Number(context.parsed.y).toFixed(1).replace('.', ',')}${suffix}`;
+                if (context.dataset.yAxisID === 'ySleep') {
+                  const quality = this.sleepCorrelationQualities[context.dataIndex];
+                  const qualityText = quality ? `, ${sleepQualityLabel(quality)}` : '';
+                  return `${context.dataset.label}: ${Number(context.parsed.y).toFixed(1).replace('.', ',')} óra${qualityText}`;
+                }
+                return `${context.dataset.label}: ${Number(context.parsed.y).toFixed(1).replace('.', ',')} mmol/L`;
               },
             },
           },
@@ -676,6 +684,16 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
         },
       },
     });
+  }
+
+  private sleepBarColor(quality: SleepQuality | null, colors: CSSStyleDeclaration): string {
+    if (quality === 'low') {
+      return colors.getPropertyValue('--color-chart-sleep-correlation-low').trim() || '#d7e8ff';
+    }
+    if (quality === 'high') {
+      return colors.getPropertyValue('--color-chart-sleep-correlation-high').trim() || '#4a90e2';
+    }
+    return colors.getPropertyValue('--color-chart-sleep-correlation-medium').trim() || '#9cc4f7';
   }
 
   private refreshCompareChart(): void {

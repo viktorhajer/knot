@@ -9,6 +9,7 @@ import { ReportDialogComponent } from './components/report-dialog/report-dialog.
 import { CreateDayDialogComponent } from './components/create-day-dialog/create-day-dialog.component';
 import { OverviewDashboardComponent } from './components/overview-dashboard/overview-dashboard.component';
 import { AdviceTipsService } from './services/advice-tips.service';
+import { DEFAULT_SLEEP_QUALITY, normalizeSleepQuality } from './models/sleep-quality';
 import {
   DEFAULT_DATE_FILTER_LAST_DAYS,
   DEFAULT_MEDICINE_DIARY_DESCRIPTION,
@@ -279,7 +280,7 @@ export class App implements OnDestroy {
       return;
     }
 
-    const sleep = { ...(record.sleep ?? {}) };
+    const sleep = { ...(record.sleep ?? {}), quality: normalizeSleepQuality(record.sleep?.quality) };
     if (!change.sleep) {
       if (change.selection.kind === 'wakeUpTime') {
         sleep.wakeUpTime = null;
@@ -288,6 +289,7 @@ export class App implements OnDestroy {
       }
     } else if (change.sleep.kind === 'wakeUpTime') {
       sleep.wakeUpTime = change.sleep.time;
+      sleep.quality = normalizeSleepQuality(change.sleep.quality);
       if (change.selection.kind === 'bedTime') {
         sleep.bedTime = null;
       }
@@ -297,7 +299,9 @@ export class App implements OnDestroy {
         sleep.wakeUpTime = null;
       }
     }
-    const normalizedSleep = sleep.wakeUpTime || sleep.bedTime ? sleep : null;
+    const normalizedSleep = sleep.wakeUpTime || sleep.bedTime
+      ? { wakeUpTime: sleep.wakeUpTime, bedTime: sleep.bedTime, quality: normalizeSleepQuality(sleep.quality) }
+      : null;
     this.replaceRecord(records, recordIndex, { ...record, sleep: normalizedSleep }, !change.sleep);
   }
 
@@ -402,7 +406,8 @@ export class App implements OnDestroy {
     if (!wakeUpTime && !bedTime) {
       return null;
     }
-    return { wakeUpTime, bedTime };
+    const quality = incoming?.quality ?? existing?.quality ?? DEFAULT_SLEEP_QUALITY;
+    return { wakeUpTime, bedTime, quality };
   }
 
   private hasSleep(sleep: DailyRecord['sleep']): boolean {

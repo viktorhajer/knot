@@ -1,7 +1,8 @@
 import { ChangeDetectorRef, Component, ElementRef, inject, input, output, viewChild } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
-import { DailyRecord } from '../../models/daily-record.model';
+import { DailyRecord, SleepQuality } from '../../models/daily-record.model';
 import { MEASUREMENT_COLUMNS } from '../../models/measurement-columns';
+import { DEFAULT_SLEEP_QUALITY, SLEEP_QUALITY_OPTIONS } from '../../models/sleep-quality';
 
 interface GlucoseField {
   title: string;
@@ -35,18 +36,21 @@ export class CreateDayDialogComponent {
 
   protected date = '';
   protected wakeUpTime = '';
+  protected sleepQuality: SleepQuality = DEFAULT_SLEEP_QUALITY;
   protected bedTime = '';
   protected needleReplaced = false;
   protected glucoseFields: GlucoseField[] = [];
   protected insulinTimes = ['', '', '', ''];
   protected diaryRows: DiaryRow[] = [];
   protected validationError = '';
+  protected readonly sleepQualityOptions = SLEEP_QUALITY_OPTIONS;
 
   open(): void {
     const now = new Date();
     const pad = (value: number) => String(value).padStart(2, '0');
     this.date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
     this.wakeUpTime = this.normalize(this.defaultWakeUpTime());
+    this.sleepQuality = DEFAULT_SLEEP_QUALITY;
     this.bedTime = this.normalize(this.defaultBedTime());
     this.needleReplaced = false;
     this.glucoseFields = MEASUREMENT_COLUMNS.map((column) => ({
@@ -62,6 +66,7 @@ export class CreateDayDialogComponent {
     this.form().resetForm({
       date: this.date,
       wakeUpTime: this.wakeUpTime,
+      sleepQuality: this.sleepQuality,
       bedTime: this.bedTime,
       needleReplaced: false,
     });
@@ -177,6 +182,7 @@ export class CreateDayDialogComponent {
         ? {
           wakeUpTime: this.normalize(this.wakeUpTime) || null,
           bedTime: this.normalize(this.bedTime) || null,
+          quality: this.sleepQuality,
         }
         : null,
     });

@@ -7,8 +7,14 @@ import {
   MedicineSelection,
   SleepChange,
   SleepKind,
+  SleepQuality,
   SleepSelection,
 } from '../../models/daily-record.model';
+import {
+  DEFAULT_SLEEP_QUALITY,
+  SLEEP_QUALITY_OPTIONS,
+  normalizeSleepQuality,
+} from '../../models/sleep-quality';
 
 @Component({
   selector: 'app-edit-meal-dialog',
@@ -29,6 +35,8 @@ export class EditMealDialogComponent {
   protected time = '';
   protected description = '';
   protected sleepKind: SleepKind = 'wakeUpTime';
+  protected sleepQuality: SleepQuality = DEFAULT_SLEEP_QUALITY;
+  protected readonly sleepQualityOptions = SLEEP_QUALITY_OPTIONS;
   protected descriptionError = false;
 
   open(selection: DiaryEntrySelection | MedicineSelection | SleepSelection): void {
@@ -46,11 +54,13 @@ export class EditMealDialogComponent {
         ? selection.medicine.description
         : '';
     this.sleepKind = 'kind' in selection ? selection.kind : 'wakeUpTime';
+    this.sleepQuality = normalizeSleepQuality(selection.record.sleep?.quality);
     this.descriptionError = false;
     this.form().resetForm({
       time: this.time,
       description: this.description,
       sleepKind: this.sleepKind,
+      sleepQuality: this.sleepQuality,
     });
     this.changeDetector.detectChanges();
     this.dialog().nativeElement.showModal();
@@ -72,7 +82,9 @@ export class EditMealDialogComponent {
     if (this.isSleepSelection(selection)) {
       this.sleepChanged.emit({
         selection,
-        sleep: { kind: this.sleepKind, time: this.time },
+        sleep: this.sleepKind === 'wakeUpTime'
+          ? { kind: this.sleepKind, time: this.time, quality: this.sleepQuality }
+          : { kind: this.sleepKind, time: this.time },
       });
     } else if ('diaryEntry' in selection) {
       const fields = { time: this.time, description: this.description.trim() };

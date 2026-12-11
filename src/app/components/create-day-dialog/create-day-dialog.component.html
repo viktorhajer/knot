@@ -16,9 +16,19 @@
           <input id="wake-up-time" name="wakeUpTime" type="time" [(ngModel)]="wakeUpTime" />
         </div>
         <div>
+          <label for="sleep-quality">Alvás minőség</label>
+          <select id="sleep-quality" name="sleepQuality" [(ngModel)]="sleepQuality">
+            @for (option of sleepQualityOptions; track option.value) {
+              <option [value]="option.value">{{ option.label }}</option>
+            }
+          </select>
+        </div>
+        <div>
           <label for="bed-time">Lefekvés</label>
           <input id="bed-time" name="bedTime" type="time" [(ngModel)]="bedTime" />
         </div>
+      </div>
+      <div class="date-row-extra">
         <label class="checkbox-label" for="needle-replaced">
           <input id="needle-replaced" name="needleReplaced" type="checkbox" [(ngModel)]="needleReplaced" />
           Volt tűcsere

@@ -12,6 +12,14 @@
         <option value="wakeUpTime">Ébredés</option>
         <option value="bedTime">Lefekvés</option>
       </select>
+      @if (sleepKind === 'wakeUpTime') {
+        <label for="edit-sleep-quality">Alvás minőség</label>
+        <select id="edit-sleep-quality" name="sleepQuality" [(ngModel)]="sleepQuality">
+          @for (option of sleepQualityOptions; track option.value) {
+            <option [value]="option.value">{{ option.label }}</option>
+          }
+        </select>
+      }
     } @else {
       <label for="edit-meal-description">Bejegyzés</label>
       <input id="edit-meal-description" name="description" type="text" [(ngModel)]="description" required />

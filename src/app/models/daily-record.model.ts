@@ -22,9 +22,12 @@ export interface Medicine {
   description: string;
 }
 
+export type SleepQuality = 'low' | 'medium' | 'high';
+
 export interface SleepPeriod {
   wakeUpTime?: LocalTime | null;
   bedTime?: LocalTime | null;
+  quality?: SleepQuality | null;
 }
 
 export interface DailyRecord {
@@ -87,7 +90,7 @@ export interface SleepSelection {
 
 export interface SleepChange {
   selection: SleepSelection;
-  sleep: { kind: SleepKind; time: LocalTime } | null;
+  sleep: { kind: SleepKind; time: LocalTime; quality?: SleepQuality } | null;
 }
 
 export interface NeedleReplacementChange {

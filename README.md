@@ -10,7 +10,8 @@ string. Both return daily records in file order; `parseFile` returns a promise.
 The file has no header and each row contains six semicolon-separated fields:
 date (`YYYY-MM-DD`), blood glucose entries (`H:mm-meal-mealRelation-value`), insulin times
 (`H:mm`), meals (`H:mm-carbohydrates description`, or `H:mm--description`
-when carbohydrates are unspecified), medicines (`H:mm description`), and alvás (`ébredés-lefekvés`, például `5:00-19:10`).
+when carbohydrates are unspecified), medicines (`H:mm description`), and alvás (`ébredés-lefekvés-minőség`, például `5:00-19:10-1`).
+A minőség mező opcionális (`0` = Alacsony, `1` = Közepes, `2` = Magas); hiányában Közepes az alapérték.
 The medicines and alvás fields may be empty; older four-field and five-field rows are also supported. Multiple entries in a
 field are separated by `|`; an empty field represents an empty list. Standard
 CSV quoting can be used when a field contains a semicolon. Decimal values may
@@ -86,7 +87,8 @@ range is 3.9–7.8 mmol/L, can be changed in **Beállítások**, and is persiste
 in browser local storage.
 Az Overview felületen a TIR kártya alatt külön kombinált diagram mutatja
 napokra bontva a mai éhgyomri vércukrot és az előző éjszaka alvásidejét
-(kettős tengelyű: vonal + oszlop), saját jelmagyarázattal.
+(kettős tengelyű: vonal + oszlop), saját jelmagyarázattal. Az oszlopok
+színe az alvásminőséget jelzi (Alacsony/Közepes/Magas, egyre erősebb kék).
 
 When there are no records, use the centered **Import** and **Add data** buttons
 to get started. Date filters and the full toolbar appear when records exist.
@@ -100,14 +102,15 @@ meal or medicine manually. New entries are added to an existing record for the s
 date, or create a new record. Manual meals do not specify carbohydrates. The
 dialog uses local date and time and can be closed without saving. A külön
 **Alvás dokumentálása** opcióval ugyanitt rögzíthető egy `Ébredés` vagy
-`Lefekvés` időpont is.
+`Lefekvés` időpont is. `Ébredés` esetén az alvásminőség is rögzíthető
+(Alacsony/Közepes/Magas, alapértelmezés: Közepes).
 Selecting bedtime sets the meal relation to "Kihagy" and disables it. For
 other meals, the relation can be "Előtte" or "Utána"; changing from bedtime
 to another meal selects "Előtte". Meals, medicines and insulin
 administrations are displayed together in chronological order in the
 "Napló" column; medicine descriptions are prefixed with "Gyógyszer: ".
 Az alvás mező két külön naplóbejegyzésként jelenik meg: `xx:xx Ébredés` és
-`xx:xx Lefekvés`.
+`xx:xx Lefekvés`; az Ébredés bejegyzésnél zárójelben látszik az alvásminőség.
 In **Nap rögzítése**, setting a diary row to **Gyógyszer?** can auto-fill the
 description from **Beállítások**. The default medicine text is empty and is
 persisted in browser local storage.
@@ -126,7 +129,8 @@ Click a meal to edit its time and description, delete it, or close the dialog
 without changing it. Editing a meal preserves its recorded carbohydrates.
 Medicines can likewise be edited or deleted by clicking them in the table.
 Az alvás (`Ébredés`/`Lefekvés`) bejegyzések is szerkeszthetők kattintással:
-időpont módosítható, az eseménytípus váltható, és törölhetők is.
+időpont módosítható, az eseménytípus váltható, törölhetők, és Ébredésnél az
+alvásminőség is állítható.
 Deleting the last item in a daily record removes its row.
 **Clear table** requires confirmation and clears all records, including records
 outside the active date filter.

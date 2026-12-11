@@ -8,6 +8,12 @@ import {
   Medicine,
   SleepPeriod,
 } from '../models/daily-record.model';
+import {
+  DEFAULT_SLEEP_QUALITY,
+  normalizeSleepQuality,
+  sleepQualityCode,
+  sleepQualityFromToken,
+} from '../models/sleep-quality';
 
 @Injectable({ providedIn: 'root' })
 export class DailyRecordCsvService {
@@ -151,7 +157,7 @@ export class DailyRecordCsvService {
     if (!value) {
       return null;
     }
-    const match = /^(\d{1,2}:\d{2})?\s*-\s*(\d{1,2}:\d{2})?$/.exec(value);
+    const match = /^(\d{1,2}:\d{2})?\s*-\s*(\d{1,2}:\d{2})?(?:\s*-\s*([^\s-]+))?$/.exec(value);
     if (!match) {
       throw new Error(`Row ${row}: invalid sleep period "${field}"`);
     }
@@ -160,9 +166,17 @@ export class DailyRecordCsvService {
     if (!wakeUpTime && !bedTime) {
       return null;
     }
+    const rawQuality = match[3]?.trim() ?? '';
+    const quality = !rawQuality
+      ? DEFAULT_SLEEP_QUALITY
+      : sleepQualityFromToken(rawQuality);
+    if (!quality) {
+      throw new Error(`Row ${row}: invalid sleep quality "${rawQuality}"`);
+    }
     return {
       wakeUpTime,
       bedTime,
+      quality,
     };
   }
 
@@ -172,7 +186,7 @@ export class DailyRecordCsvService {
     if (!wakeUpTime && !bedTime) {
       return '';
     }
-    return `${wakeUpTime}-${bedTime}`;
+    return `${wakeUpTime}-${bedTime}-${sleepQualityCode(normalizeSleepQuality(sleep?.quality))}`;
   }
 
   private parseTime(value: string, row: number): string {

@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { DailyRecord } from '../models/daily-record.model';
+import { DEFAULT_SLEEP_QUALITY, SLEEP_QUALITY_OPTIONS } from '../models/sleep-quality';
 
 @Injectable({ providedIn: 'root' })
 export class SampleDataService {
@@ -54,6 +55,7 @@ export class SampleDataService {
       sleep: {
         wakeUpTime,
         bedTime,
+        quality: this.randomSleepQuality(),
       },
     };
   }
@@ -76,6 +78,11 @@ export class SampleDataService {
     const magnitude = Math.random() < 0.5 ? 60 : 120;
     const sign = Math.random() < 0.5 ? -1 : 1;
     return sign * magnitude;
+  }
+
+  private randomSleepQuality() {
+    const pick = SLEEP_QUALITY_OPTIONS[Math.floor(Math.random() * SLEEP_QUALITY_OPTIONS.length)];
+    return pick?.value ?? DEFAULT_SLEEP_QUALITY;
   }
 
   private dateString(date: Date): string {

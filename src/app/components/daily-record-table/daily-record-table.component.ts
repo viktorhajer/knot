@@ -2,6 +2,7 @@ import { Component, computed, ElementRef, input, output, signal, viewChild } fro
 import { GLUCOSE_DANGEROUSLY_HIGH_THRESHOLD, GLUCOSE_GREEN_MAX, GLUCOSE_GREEN_MIN, GLUCOSE_HIGH_THRESHOLD, GLUCOSE_LOW_THRESHOLD } from '../../constant';
 import { BloodGlucoseMeasurement, DailyRecord, DiaryEntryChange, MeasurementChange, InsulinSelection, MedicineChange, NeedleReplacementChange, SleepChange } from '../../models/daily-record.model';
 import { MEASUREMENT_COLUMNS, measurementColumnIndex } from '../../models/measurement-columns';
+import { sleepQualityForWake, sleepQualityLabel } from '../../models/sleep-quality';
 import { EditMeasurementDialogComponent } from '../edit-measurement-dialog/edit-measurement-dialog.component';
 import { EditMealDialogComponent } from '../edit-meal-dialog/edit-meal-dialog.component';
 import { GlucoseChartDialogComponent } from '../glucose-chart-dialog/glucose-chart-dialog.component';
@@ -48,6 +49,7 @@ export class DailyRecordTableComponent {
     level > GLUCOSE_HIGH_THRESHOLD && level <= GLUCOSE_DANGEROUSLY_HIGH_THRESHOLD;
   protected readonly isGreenGlucose = (level: number): boolean =>
     level >= GLUCOSE_GREEN_MIN && level <= GLUCOSE_GREEN_MAX;
+  protected readonly sleepQualityLabel = sleepQualityLabel;
 
   protected isHistoryExpanded(record: DailyRecord): boolean {
     this.historyVersion();
@@ -109,7 +111,9 @@ export class DailyRecordTableComponent {
             })),
             ...record.medicines.map((medicine, index) => ({ time: medicine.time, medicine, index, kind: 'medicine' as const })),
             ...(record.sleep ? [
-              ...(record.sleep.wakeUpTime ? [{ time: record.sleep.wakeUpTime, kind: 'sleepWake' as const }] : []),
+              ...(record.sleep.wakeUpTime
+                ? [{ time: record.sleep.wakeUpTime, quality: sleepQualityForWake(record.sleep), kind: 'sleepWake' as const }]
+                : []),
               ...(record.sleep.bedTime ? [{ time: record.sleep.bedTime, kind: 'sleepBed' as const }] : []),
             ] : []),
           ].sort((a, b) => this.compareTimes(a.time, b.time)),

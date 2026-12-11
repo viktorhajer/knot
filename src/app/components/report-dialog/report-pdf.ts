@@ -1,6 +1,7 @@
 import type { Content, TDocumentDefinitions } from 'pdfmake/interfaces';
 import type { DailyRecord } from '../../models/daily-record.model';
 import { MEASUREMENT_COLUMNS, measurementColumnIndex } from '../../models/measurement-columns';
+import { sleepQualityForWake, sleepQualityLabel } from '../../models/sleep-quality';
 import { buildDailyLogEntries, sortedMeasurements } from '../glucose-chart-dialog/daily-log';
 import { comparisonDays } from '../glucose-compare-dialog/glucose-comparison';
 
@@ -55,6 +56,7 @@ interface DailyVariabilityPoint {
 interface SleepCorrelationRow {
   date: string;
   fasting: number | null;
+  quality: string | null;
   sleepHours: number | null;
 }
 
@@ -295,18 +297,19 @@ export function reportDocument(data: ReportPdfData): TDocumentDefinitions {
 
   if (data.includeSleepCorrelation) {
     const sleepRows = buildSleepCorrelationRows(sortedRecords);
-    const hasSleepData = sleepRows.some((row) => row.fasting !== null || row.sleepHours !== null);
+    const hasSleepData = sleepRows.some((row) => row.fasting !== null || row.quality !== null || row.sleepHours !== null);
     const sleepSection: Content[] = [{ text: 'Alvás és reggeli éhgyomri mintázat', style: 'heading' }];
     if (hasSleepData) {
       sleepSection.push({
         table: {
           headerRows: 1,
-          widths: [74, '*', '*'],
+          widths: [74, '*', '*', '*'],
           body: [
-            ['Nap', 'Éhgyomri vércukor (mmol/L)', 'Előző éjszaka alvásideje (óra)'],
+            ['Nap', 'Éhgyomri vércukor (mmol/L)', 'Alvás minőség', 'Előző éjszaka alvásideje (óra)'],
             ...sleepRows.map((row) => [
               row.date,
               row.fasting === null ? '–' : averageFormat.format(row.fasting),
+              row.quality ?? '–',
               row.sleepHours === null ? '–' : averageFormat.format(row.sleepHours),
             ]),
           ],
@@ -522,6 +525,7 @@ function buildSleepCorrelationRows(records: DailyRecord[]): SleepCorrelationRow[
     return {
       date: record.date,
       fasting: fastingGlucose(record),
+      quality: sleepQualityForWake(record.sleep) ? sleepQualityLabel(record.sleep?.quality) : null,
       sleepHours: previousNightSleepHours(previousRecord, record),
     };
   });
@@ -579,7 +583,11 @@ function buildSleepLogEntries(records: DailyRecord[]): Array<{ time: string; des
       continue;
     }
     if (record.sleep.wakeUpTime) {
-      entries.push({ time: record.sleep.wakeUpTime, description: 'Ébredés', color: '#475569' });
+      entries.push({
+        time: record.sleep.wakeUpTime,
+        description: `Ébredés (${sleepQualityLabel(record.sleep?.quality)})`,
+        color: '#475569',
+      });
     }
     if (record.sleep.bedTime) {
       entries.push({ time: record.sleep.bedTime, description: 'Lefekvés', color: '#475569' });

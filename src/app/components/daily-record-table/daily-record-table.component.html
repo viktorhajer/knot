@@ -90,9 +90,9 @@
                           <span class="history-text">{{ entry.diaryEntry.description }}</span>
                         </button>
                       } @else if (entry.kind === 'sleepWake') {
-                        <button type="button" class="sleep history-entry-button sleep-entry" [attr.aria-label]="'Alvás szerkesztése: ' + row.date + ' ' + entry.time + ' Ébredés'" (click)="editMealDialog.open({ record: row.record, kind: 'wakeUpTime', time: entry.time })">
+                        <button type="button" class="sleep history-entry-button sleep-entry" [attr.aria-label]="'Alvás szerkesztése: ' + row.date + ' ' + entry.time + ' Ébredés (' + sleepQualityLabel(entry.quality) + ')'" (click)="editMealDialog.open({ record: row.record, kind: 'wakeUpTime', time: entry.time })">
                           <span class="history-time">{{ entry.time }}</span>
-                          <span class="history-text">Ébredés</span>
+                          <span class="history-text">Ébredés ({{ sleepQualityLabel(entry.quality) }})</span>
                         </button>
                       } @else if (entry.kind === 'sleepBed') {
                         <button type="button" class="sleep history-entry-button sleep-entry" [attr.aria-label]="'Alvás szerkesztése: ' + row.date + ' ' + entry.time + ' Lefekvés'" (click)="editMealDialog.open({ record: row.record, kind: 'bedTime', time: entry.time })">

@@ -23,11 +23,14 @@ export interface ReportPdfData {
   includePostprandial: boolean;
   includeVariability: boolean;
   includeSleepCorrelation: boolean;
+  includeEstimatedHbA1c: boolean;
+  includeWeeklyTrend: boolean;
   includeDetailedLog: boolean;
   includeAverages: boolean;
   comparisonChartImage: string | null;
   timeInRangeChartImage: string | null;
   timeInRangeSummary: TimeInRangeSummary | null;
+  weeklyTrendRecords?: DailyRecord[];
 }
 
 interface MealPatternPoint {
@@ -60,9 +63,16 @@ interface SleepCorrelationRow {
   sleepHours: number | null;
 }
 
+interface WeeklyTrendPoint {
+  label: string;
+  average: number | null;
+  variability: number | null;
+}
+
 export function reportDocument(data: ReportPdfData): TDocumentDefinitions {
   const numberFormat = new Intl.NumberFormat('hu-HU', { maximumFractionDigits: 20 });
   const averageFormat = new Intl.NumberFormat('hu-HU', { maximumFractionDigits: 2 });
+  const oneDecimalFormat = new Intl.NumberFormat('hu-HU', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const sortedRecords = [...data.records].sort((a, b) => a.date.localeCompare(b.date));
   const comparisonSeries = comparisonDays(sortedRecords);
   const content: Content[] = [
@@ -332,6 +342,76 @@ export function reportDocument(data: ReportPdfData): TDocumentDefinitions {
     });
   }
 
+  if (data.includeEstimatedHbA1c) {
+    const estimatedHbA1cValue = estimatedHbA1c(sortedRecords);
+    const hbA1cIntervalDays = dateIntervalDays(data.dateFrom, data.dateTo);
+    const hbA1cSection: Content[] = [{ text: 'Becsült HbA1c (eHbA1c)', style: 'heading' }];
+    if (estimatedHbA1cValue === null) {
+      hbA1cSection.push({
+        text: 'A megadott dátumtartományban nincs elég mérés a becsléshez.',
+        margin: [0, 0, 0, 6],
+      });
+    } else {
+      hbA1cSection.push(
+        { text: `~${oneDecimalFormat.format(estimatedHbA1cValue)}%`, bold: true, fontSize: 14, margin: [0, 0, 0, 2] },
+        {
+          text: 'Becsült hosszú távú átlag a kiválasztott időszak mérései alapján.',
+          margin: [0, 0, 0, 6],
+        },
+      );
+    }
+    hbA1cSection.push(
+      { text: 'Mi ez: A labor HbA1c becsült értéke az elmúlt időszak átlagos vércukorszintje alapján.' },
+      { text: 'Hogyan számoljuk: eHbA1c (%) = (átlagos vércukor [mmol/L] + 2,59) / 1,59.' },
+      { text: 'Ajánlott időintervallum: legalább 30 nap, ideálisan 90 nap.' },
+    );
+    if (hbA1cIntervalDays !== null && hbA1cIntervalDays < 30) {
+      hbA1cSection.push({
+        text: `A jelenlegi időszak ${hbA1cIntervalDays} napos; a pontosabb becsléshez állítson be legalább 30 napot.`,
+        color: '#b91c1c',
+        margin: [0, 0, 0, 6],
+      });
+    }
+    content.push({
+      unbreakable: true,
+      stack: hbA1cSection,
+      margin: [0, 0, 0, 6],
+    });
+  }
+
+  if (data.includeWeeklyTrend) {
+    const weeklySourceRecords = data.weeklyTrendRecords?.length ? data.weeklyTrendRecords : sortedRecords;
+    const weeklyTrendPoints = buildWeeklyTrendPoints(weeklySourceRecords);
+    const weeklyTrendSection: Content[] = [{ text: 'Heti átlag és ingadozás (utolsó 8 hét)', style: 'heading' }];
+    if (weeklyTrendPoints.length) {
+      weeklyTrendSection.push({
+        table: {
+          headerRows: 1,
+          widths: [74, '*', '*'],
+          body: [
+            ['Hét', 'Átlag vércukorszint (mmol/L)', 'Ingadozás (CV %)'],
+            ...weeklyTrendPoints.map((point) => [
+              point.label,
+              point.average === null ? '–' : averageFormat.format(point.average),
+              point.variability === null ? '–' : averageFormat.format(point.variability),
+            ]),
+          ],
+        },
+        margin: [0, 0, 0, 6],
+        fontSize: 9,
+      });
+    } else {
+      weeklyTrendSection.push({
+        text: 'A rendelkezésre álló adatok alapján a heti bontás nem készíthető el.',
+        margin: [0, 0, 0, 6],
+      });
+    }
+    content.push({
+      unbreakable: true,
+      stack: weeklyTrendSection,
+    });
+  }
+
   if (data.includeDetailedLog) {
     const grouped = new Map<string, DailyRecord[]>();
     for (const record of sortedRecords) {
@@ -440,6 +520,130 @@ function buildMealPattern(records: DailyRecord[]): MealPatternPoint[] {
       average: count ? sum / count : null,
     };
   });
+}
+
+function estimatedHbA1c(records: DailyRecord[]): number | null {
+  const levels = records
+    .flatMap((record) => record.bloodGlucoseMeasurements)
+    .map((measurement) => Number(measurement.glucoseLevel))
+    .filter((level) => Number.isFinite(level));
+  if (!levels.length) {
+    return null;
+  }
+  const averageMmol = levels.reduce((sum, level) => sum + level, 0) / levels.length;
+  return (averageMmol + 2.59) / 1.59;
+}
+
+function dateIntervalDays(dateFrom: string, dateTo: string): number | null {
+  const from = parseIsoDate(dateFrom);
+  const to = parseIsoDate(dateTo);
+  if (!from || !to) {
+    return null;
+  }
+  const diffMs = to.getTime() - from.getTime();
+  if (diffMs < 0) {
+    return null;
+  }
+  return Math.floor(diffMs / 86_400_000) + 1;
+}
+
+function parseIsoDate(value: string): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
+  if (!match) {
+    return null;
+  }
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (
+    !Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day) ||
+    month < 1 || month > 12 || day < 1 || day > 31
+  ) {
+    return null;
+  }
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  if (
+    parsed.getUTCFullYear() !== year ||
+    parsed.getUTCMonth() !== month - 1 ||
+    parsed.getUTCDate() !== day
+  ) {
+    return null;
+  }
+  return parsed;
+}
+
+function buildWeeklyTrendPoints(records: DailyRecord[]): WeeklyTrendPoint[] {
+  const anchorDateText = records
+    .map((record) => record.date)
+    .sort()
+    .at(-1) ?? '';
+  const anchorDate = parseIsoDate(anchorDateText);
+  if (!anchorDate) {
+    return [];
+  }
+
+  const weekStart = isoWeekStart(anchorDate);
+  const weekKeys: Array<{ key: string; label: string }> = [];
+  for (let offset = 7; offset >= 0; offset--) {
+    const currentWeekDate = addUtcDays(weekStart, -offset * 7);
+    const week = isoWeekInfo(currentWeekDate);
+    weekKeys.push({
+      key: `${week.year}-${week.number}`,
+      label: `${week.number}. hét`,
+    });
+  }
+
+  const levelsByWeek = new Map<string, number[]>();
+  for (const record of records) {
+    const date = parseIsoDate(record.date);
+    if (!date) {
+      continue;
+    }
+    const week = isoWeekInfo(date);
+    const key = `${week.year}-${week.number}`;
+    const bucket = levelsByWeek.get(key) ?? [];
+    for (const measurement of record.bloodGlucoseMeasurements) {
+      const level = Number(measurement.glucoseLevel);
+      if (Number.isFinite(level)) {
+        bucket.push(level);
+      }
+    }
+    levelsByWeek.set(key, bucket);
+  }
+
+  return weekKeys.map(({ key, label }) => {
+    const levels = levelsByWeek.get(key) ?? [];
+    const stats = variabilityStats(levels);
+    return {
+      label,
+      average: levels.length ? levels.reduce((sum, level) => sum + level, 0) / levels.length : null,
+      variability: stats?.cv ?? null,
+    };
+  });
+}
+
+function isoWeekStart(date: Date): Date {
+  const utcDate = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+  const day = utcDate.getUTCDay() || 7;
+  utcDate.setUTCDate(utcDate.getUTCDate() - day + 1);
+  return utcDate;
+}
+
+function addUtcDays(date: Date, days: number): Date {
+  const next = new Date(date.getTime());
+  next.setUTCDate(next.getUTCDate() + days);
+  return next;
+}
+
+function isoWeekInfo(date: Date): { year: number; number: number } {
+  const utcDate = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+  const day = utcDate.getUTCDay() || 7;
+  utcDate.setUTCDate(utcDate.getUTCDate() + 4 - day);
+  const year = utcDate.getUTCFullYear();
+  const yearStart = new Date(Date.UTC(year, 0, 1));
+  const dayDiff = Math.floor((utcDate.getTime() - yearStart.getTime()) / 86_400_000);
+  const number = Math.ceil((dayDiff + 1) / 7);
+  return { year, number };
 }
 
 function buildPostprandialRows(records: DailyRecord[]): PostprandialRow[] {

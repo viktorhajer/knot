@@ -34,6 +34,7 @@ export class ReportDialogComponent implements OnDestroy {
   private readonly tirCanvas = viewChild.required<ElementRef<HTMLCanvasElement>>('tirCanvas');
   private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly records = signal<DailyRecord[]>([]);
+  private readonly allRecords = signal<DailyRecord[]>([]);
   protected dateFrom = '';
   protected dateTo = '';
   protected readonly includeComparisonChart = signal(false);
@@ -42,13 +43,16 @@ export class ReportDialogComponent implements OnDestroy {
   protected readonly includePostprandial = signal(false);
   protected readonly includeVariability = signal(false);
   protected readonly includeSleepCorrelation = signal(false);
+  protected readonly includeEstimatedHbA1c = signal(false);
+  protected readonly includeWeeklyTrend = signal(false);
   protected readonly includeDetailedLog = signal(false);
   protected readonly error = signal('');
   protected readonly loading = signal(false);
 
-  open(records: DailyRecord[], dateFrom: string, dateTo: string): void {
+  open(records: DailyRecord[], allRecords: DailyRecord[], dateFrom: string, dateTo: string): void {
     const dates = records.map((record) => record.date).sort();
     this.records.set(records);
+    this.allRecords.set(allRecords);
     this.dateFrom = dateFrom || dates[0];
     this.dateTo = dateTo || dates[dates.length - 1];
     this.includeComparisonChart.set(true);
@@ -57,6 +61,8 @@ export class ReportDialogComponent implements OnDestroy {
     this.includePostprandial.set(true);
     this.includeVariability.set(true);
     this.includeSleepCorrelation.set(true);
+    this.includeEstimatedHbA1c.set(true);
+    this.includeWeeklyTrend.set(true);
     this.includeDetailedLog.set(true);
     this.error.set('');
     this.loading.set(false);
@@ -84,8 +90,11 @@ export class ReportDialogComponent implements OnDestroy {
       const includePostprandial = this.includePostprandial();
       const includeVariability = this.includeVariability();
       const includeSleepCorrelation = this.includeSleepCorrelation();
+      const includeEstimatedHbA1c = this.includeEstimatedHbA1c();
+      const includeWeeklyTrend = this.includeWeeklyTrend();
       const includeDiary = this.includeDetailedLog();
       const includeAverages = true;
+      const allRecords = this.allRecords();
       const comparisonChartImage = includeComparison
         ? this.renderComparisonChart(records)
         : null;
@@ -103,11 +112,14 @@ export class ReportDialogComponent implements OnDestroy {
         includePostprandial,
         includeVariability,
         includeSleepCorrelation,
+        includeEstimatedHbA1c,
+        includeWeeklyTrend,
         includeDetailedLog: includeDiary,
         includeAverages,
         comparisonChartImage,
         timeInRangeChartImage,
         timeInRangeSummary,
+        weeklyTrendRecords: allRecords,
       });
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error);

@@ -221,5 +221,21 @@
       }
       <p>A vonalak a napi átlagot, ingadozást, céltartományban töltött arányt és étkezési ugrást mutatják. A jelmagyarázatva húzva az egeret a kiválasztott mutató kiemelve jelenik meg, és a pontokon az értékek is láthatók.</p>
     </article>
+
+    <article class="overview-card weekly-trend-widget">
+      <h2>Heti átlag és ingadozás (utolsó 8 hét)</h2>
+      @if (hasWeeklyTrendData) {
+        <div class="weekly-trend-chart-container">
+          <canvas #weeklyTrendCanvas role="img" aria-label="Heti átlag vércukorszint és ingadozás oszlopdiagram"></canvas>
+        </div>
+        <div class="weekly-trend-legend" aria-label="Jelmagyarázat">
+          <span><i class="weekly-trend-average" aria-hidden="true"></i>Átlag vércukorszint</span>
+          <span><i class="weekly-trend-variability" aria-hidden="true"></i>Ingadozás</span>
+        </div>
+      } @else {
+        <p role="status">A megadott időszakban nincs elég mérés a heti bontás megjelenítéséhez.</p>
+      }
+      <p>A diagram az utolsó 8 hét adatait mutatja, heti csoportosításban.</p>
+    </article>
   </div>
 </section>

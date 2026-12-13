@@ -12,6 +12,8 @@
     <label><input type="checkbox" [ngModel]="includePostprandial()" (ngModelChange)="includePostprandial.set($event)" /> Étkezési ugrás</label>
     <label><input type="checkbox" [ngModel]="includeVariability()" (ngModelChange)="includeVariability.set($event)" /> Ingadozás</label>
     <label><input type="checkbox" [ngModel]="includeSleepCorrelation()" (ngModelChange)="includeSleepCorrelation.set($event)" /> Alvás és reggeli éhgyomri mintázat</label>
+    <label><input type="checkbox" [ngModel]="includeEstimatedHbA1c()" (ngModelChange)="includeEstimatedHbA1c.set($event)" /> Becsült HbA1c (eHbA1c)</label>
+    <label><input type="checkbox" [ngModel]="includeWeeklyTrend()" (ngModelChange)="includeWeeklyTrend.set($event)" /> Heti átlag és ingadozás (utolsó 8 hét)</label>
     <label><input type="checkbox" [ngModel]="includeDetailedLog()" (ngModelChange)="includeDetailedLog.set($event)" /> Részletes napló</label>
   </fieldset>
   @if (error()) {

@@ -144,7 +144,7 @@
         <button type="button" class="icon-button" aria-label="Alaphelyzet" title="Alaphelyzet" (click)="dateFrom.set(''); dateTo.set('')">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></svg><span>Alaphelyzet</span>
         </button>
-        <button type="button" class="icon-button" aria-label="Report készítése" title="Report készítése" [disabled]="invalidDateRange() || !filteredRecords().length" (click)="reportDialog.open(filteredRecords(), dateFrom(), dateTo())">
+        <button type="button" class="icon-button" aria-label="Report készítése" title="Report készítése" [disabled]="invalidDateRange() || !filteredRecords().length" (click)="reportDialog.open(filteredRecords(), records(), dateFrom(), dateTo())">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h9l5 5v13H5z" /><path d="M14 3v5h5M8 12h8M8 16h8" /></svg><span>Report</span>
         </button>
         <button type="button" class="icon-button overview-toggle" [attr.aria-pressed]="showOverview()" [attr.aria-label]="showOverview() ? 'Mérések' : 'Áttekintő'" [title]="showOverview() ? 'Mérések' : 'Áttekintő'" [disabled]="invalidDateRange() || !filteredRecords().length" (click)="toggleOverview()">
@@ -274,7 +274,7 @@
   @if (records().length) {
     <div class="data-view-shell" [class.data-view-fading]="viewFading()" [class.table-view-fading]="tableViewFading() && !showOverview()">
       @if (showOverview() && !invalidDateRange()) {
-        <app-overview-dashboard [records]="filteredRecords()" [dateFrom]="dateFrom()" [dateTo]="dateTo()" [tirLowerBound]="tirLowerBound()" [tirUpperBound]="tirUpperBound()" [warnings]="warnings()" />
+        <app-overview-dashboard [records]="filteredRecords()" [allRecords]="records()" [dateFrom]="dateFrom()" [dateTo]="dateTo()" [tirLowerBound]="tirLowerBound()" [tirUpperBound]="tirUpperBound()" [warnings]="warnings()" />
       } @else if (filteredRecords().length) {
         <app-daily-record-table [records]="filteredRecords()" [compactView]="compactView()" [highlightDailyExtremes]="highlightDailyExtremes()" (measurementChanged)="changeMeasurement($event)" (insulinDeleted)="deleteInsulin($event)" (diaryEntryChanged)="changeDiaryEntry($event)" (medicineChanged)="changeMedicine($event)" (sleepChanged)="changeSleep($event)" (needleReplacementChanged)="changeNeedleReplacement($event)" />
       } @else if (!invalidDateRange()) {

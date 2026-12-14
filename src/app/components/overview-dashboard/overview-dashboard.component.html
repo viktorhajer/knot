@@ -51,22 +51,25 @@
       @if (estimatedHbA1cText; as value) {
         <div class="ehba1c-value" aria-live="polite">
           <strong>~{{ value }}%</strong>
-          <span>Becsült hosszú távú átlag a kiválasztott időszak mérései alapján.</span>
+          <span>Becsült hosszú távú átlag az utolsó {{ estimatedHbA1cTargetDays }} nap mérései alapján.</span>
         </div>
       } @else {
-        <p role="status">A megadott dátumtartományban nincs elég mérés a becsléshez.</p>
+        <p role="status">Az utolsó {{ estimatedHbA1cTargetDays }} nap adatai alapján nincs elég mérés a becsléshez.</p>
+      }
+      @if (estimatedHbA1cConsideredDays !== null) {
+        <p>A számítás {{ estimatedHbA1cConsideredDays }} napot vett figyelembe.</p>
       }
       <p><strong>Mi ez:</strong> A labor HbA1c becsült értéke az elmúlt időszak átlagos vércukorszintje alapján.</p>
       <p><strong>Hogyan számoljuk:</strong> eHbA1c (%) = (átlagos vércukor [mmol/L] + 2,59) / 1,59.</p>
       <p><strong>Ajánlott időintervallum:</strong> legalább 30 nap, ideálisan 90 nap.</p>
-      @if (intervalDays !== null && intervalDays < 30) {
-        <p class="warning">A jelenlegi időszak {{ intervalDays }} napos; a pontosabb becsléshez állítson be legalább 30 napot.</p>
+      @if (estimatedHbA1cConsideredDays !== null && estimatedHbA1cConsideredDays < 30) {
+        <p class="warning">A számítás csak {{ estimatedHbA1cConsideredDays }} napot tudott figyelembe venni; a pontosabb becsléshez legalább 30 nap javasolt.</p>
       }
     </article>
 
     <article class="overview-card tir-widget">
       <h2>Cél tartományban eltöltött idő</h2>
-      <p>A céltartományon belüli mérések aránya (Time in Range, TIR). A kiválasztott időszakban mért értékek aránya; nem az időben eltöltött arány becslése.</p>
+      <p>A céltartományon belüli mérések aránya (Time in Range, TIR). A kiválasztott időszakban mért értékek aránya; nem az időben eltöltött arány becslése. A határértékek a céltartomány részei.</p>
       @if (tirResult; as result) {
         <div class="result" aria-live="polite">
           <strong>{{ percentage }}%</strong>
@@ -88,7 +91,10 @@
         <label for="overview-tir-upper">Felső határ (mmol/L)</label>
         <input id="overview-tir-upper" type="number" min="0" step="any" [ngModel]="upper" (ngModelChange)="changeBound('upper', $event)" [attr.aria-invalid]="invalidRange" />
       </div>
-      <p>A határértékek a céltartomány részei.</p>
+      <p class="tir-bounds-print">
+        <span>Alsó határ: {{ lower === null ? '–' : lower.toString().replace('.', ',') }} mmol/L</span>
+        <span>Felső határ: {{ upper === null ? '–' : upper.toString().replace('.', ',') }} mmol/L</span>
+      </p>
       @if (invalidRange) {
         <p class="error" role="alert">Adjon meg nem negatív határértékeket; az alsó határ nem lehet nagyobb a felsőnél.</p>
       }
@@ -204,38 +210,71 @@
 
     <article class="overview-card daily-trend-widget">
       <h2>Napi elmozdulás</h2>
-      @if (hasDailyTrendData) {
+      @if (hasDailyTrendSourceData) {
+        <div class="daily-trend-controls" aria-label="Napi metrikák megjelenítése">
+          @for (metric of dailyTrendMetrics; track metric.key) {
+            <label (mouseenter)="activateDailyTrendSeries(metric.key)" (mouseleave)="activateDailyTrendSeries(null)">
+              <input
+                type="checkbox"
+                [ngModel]="dailyTrendMetricEnabled[metric.key]"
+                (ngModelChange)="setDailyTrendMetricEnabled(metric.key, $event)"
+              />
+              <span class="daily-trend-control-dot" [style.background-color]="metric.color" aria-hidden="true"></span>
+              {{ metric.label }} ({{ metric.unit }})
+            </label>
+          }
+        </div>
         <div class="daily-trend-chart-container">
           <canvas #dailyTrendCanvas role="img" aria-label="Napi elmozdulás vonaldiagram"></canvas>
         </div>
-        <div class="daily-trend-legend" aria-label="Jelmagyarázat">
-          @for (series of dailyTrendSeries; track series.label; let i = $index) {
-            <button type="button" class="daily-trend-legend-item" (mouseenter)="activateDailyTrendSeries(i)" (mouseleave)="activateDailyTrendSeries(null)">
-              <span class="daily-trend-legend-dot" [style.background-color]="series.color" aria-hidden="true"></span>
-              <span>{{ series.label }} ({{ series.unit }})</span>
-            </button>
-          }
-        </div>
+        @if (!hasDailyTrendMetricSelected) {
+          <p role="status">Válasszon legalább egy metrikát a diagram megjelenítéséhez.</p>
+        } @else if (!hasDailyTrendData) {
+          <p role="status">A kiválasztott metrikákhoz nincs elég adat a napi elmozdulás megjelenítéséhez.</p>
+        }
       } @else {
         <p role="status">A megadott dátumtartományban nincs elég adat a napi elmozdulás megjelenítéséhez.</p>
       }
-      <p>A vonalak a napi átlagot, ingadozást, céltartományban töltött arányt és étkezési ugrást mutatják. A jelmagyarázatva húzva az egeret a kiválasztott mutató kiemelve jelenik meg, és a pontokon az értékek is láthatók.</p>
+      <p>A vonalak a napi átlagot, ingadozást, céltartományban töltött arányt és étkezési ugrást mutatják. A jelölőnégyzetekkel választható ki, mely metrikákat szeretné együtt látni.</p>
     </article>
 
     <article class="overview-card weekly-trend-widget">
-      <h2>Heti átlag és ingadozás (utolsó 8 hét)</h2>
+      <h2>Heti elmozdulás</h2>
       @if (hasWeeklyTrendData) {
+        <div class="weekly-trend-range">
+          <label for="weekly-trend-week-count">Hetek száma</label>
+          <select
+            id="weekly-trend-week-count"
+            [ngModel]="weeklyTrendWeekCount"
+            (ngModelChange)="setWeeklyTrendWeekCount($event)">
+            @for (weekCount of weeklyTrendWeekCountOptions; track weekCount) {
+              <option [ngValue]="weekCount">{{ weekCount }}</option>
+            }
+          </select>
+        </div>
+        <div class="weekly-trend-controls" aria-label="Heti metrikák megjelenítése">
+          @for (metric of weeklyTrendMetrics; track metric.key) {
+            <label>
+              <input
+                type="checkbox"
+                [ngModel]="weeklyTrendMetricEnabled[metric.key]"
+                (ngModelChange)="setWeeklyTrendMetricEnabled(metric.key, $event)"
+              />
+              <span class="weekly-trend-control-dot" [style.background-color]="metric.color" aria-hidden="true"></span>
+              {{ metric.label }} ({{ metric.unit }})
+            </label>
+          }
+        </div>
         <div class="weekly-trend-chart-container">
-          <canvas #weeklyTrendCanvas role="img" aria-label="Heti átlag vércukorszint és ingadozás oszlopdiagram"></canvas>
+          <canvas #weeklyTrendCanvas role="img" aria-label="Heti elmozdulás oszlopdiagram"></canvas>
         </div>
-        <div class="weekly-trend-legend" aria-label="Jelmagyarázat">
-          <span><i class="weekly-trend-average" aria-hidden="true"></i>Átlag vércukorszint</span>
-          <span><i class="weekly-trend-variability" aria-hidden="true"></i>Ingadozás</span>
-        </div>
+        @if (!hasWeeklyTrendMetricSelected) {
+          <p role="status">Válasszon legalább egy metrikát a diagram megjelenítéséhez.</p>
+        }
       } @else {
         <p role="status">A megadott időszakban nincs elég mérés a heti bontás megjelenítéséhez.</p>
       }
-      <p>A diagram az utolsó 8 hét adatait mutatja, heti csoportosításban.</p>
+      <p>A diagram az utolsó {{ weeklyTrendWeekCount }} hét adatait mutatja heti bontásban; a jelölőnégyzetekkel kiválasztható, mely metrikákat szeretné egymás mellett látni.</p>
     </article>
   </div>
 </section>

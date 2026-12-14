@@ -47,6 +47,7 @@ export class CreateDayDialogComponent {
 
   open(): void {
     const now = new Date();
+    now.setDate(now.getDate() - 1);
     const pad = (value: number) => String(value).padStart(2, '0');
     this.date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
     this.wakeUpTime = this.normalize(this.defaultWakeUpTime());

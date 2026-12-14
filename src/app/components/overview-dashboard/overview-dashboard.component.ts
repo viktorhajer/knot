@@ -5,6 +5,7 @@ import { DEFAULT_TIR_LOWER_BOUND, DEFAULT_TIR_UPPER_BOUND } from '../../constant
 import { DailyRecord, SleepQuality } from '../../models/daily-record.model';
 import { MEASUREMENT_COLUMNS, measurementColumnIndex } from '../../models/measurement-columns';
 import { sleepQualityForWake, sleepQualityLabel } from '../../models/sleep-quality';
+import { ESTIMATED_HBA1C_TARGET_DAYS, estimateHbA1cFromRecentRecords } from '../estimated-hba1c/estimated-hba1c';
 import { createGlucoseRiskZones } from '../glucose-risk-zones/glucose-risk-zones';
 import { glucoseAxisBounds } from '../glucose-risk-zones/glucose-axis';
 import { GlucoseRiskZonesComponent } from '../glucose-risk-zones/glucose-risk-zones.component';
@@ -44,9 +45,12 @@ interface DailyVariabilityPoint {
   stats: VariabilityStats | null;
 }
 
+type WeeklyTrendMetricKey = 'average' | 'variability' | 'timeInRange' | 'mealJump';
+
 interface DailyTrendSeries {
+  key: WeeklyTrendMetricKey;
   label: string;
-  unit: string;
+  unit: '%' | 'mmol/L';
   color: string;
   values: Array<number | null>;
 }
@@ -55,7 +59,34 @@ interface WeeklyTrendPoint {
   label: string;
   average: number | null;
   variability: number | null;
+  timeInRange: number | null;
+  mealJump: number | null;
 }
+
+interface WeeklyTrendMetric {
+  key: WeeklyTrendMetricKey;
+  label: string;
+  unit: '%' | 'mmol/L';
+  color: string;
+}
+
+const DAILY_TREND_COLORS = {
+  average: '#1a56b8',
+  variability: '#d97706',
+  timeInRange: '#1f9d55',
+  mealJump: '#7c3aed',
+} as const;
+
+const WEEKLY_TREND_METRICS: WeeklyTrendMetric[] = [
+  { key: 'average', label: 'Átlag', unit: 'mmol/L', color: DAILY_TREND_COLORS.average },
+  { key: 'variability', label: 'Ingadozás', unit: '%', color: DAILY_TREND_COLORS.variability },
+  { key: 'timeInRange', label: 'Időben a célban', unit: '%', color: DAILY_TREND_COLORS.timeInRange },
+  { key: 'mealJump', label: 'Átlagos étkezési ugrás', unit: 'mmol/L', color: DAILY_TREND_COLORS.mealJump },
+];
+
+const WEEKLY_TREND_WEEK_MIN = 1;
+const WEEKLY_TREND_WEEK_MAX = 10;
+const WEEKLY_TREND_WEEK_DEFAULT = 2;
 
 @Component({
   selector: 'app-overview-dashboard',
@@ -87,7 +118,7 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
   private sleepCorrelationChart: Chart<'bar' | 'line', Array<number | null>, string> | undefined;
   private weeklyTrendChart: Chart<'bar', Array<number | null>, string> | undefined;
   private compareActiveDatasetIndex: number | null = null;
-  private dailyTrendActiveDatasetIndex: number | null = null;
+  private dailyTrendActiveMetricKey: WeeklyTrendMetricKey | null = null;
   private viewReady = false;
 
   protected resolvedDateFrom = '';
@@ -108,12 +139,34 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
   protected overallVariability: VariabilityStats | null = null;
   protected dailyTrendDates: string[] = [];
   protected dailyTrendSeries: DailyTrendSeries[] = [];
+  protected readonly dailyTrendMetrics = WEEKLY_TREND_METRICS;
+  protected dailyTrendMetricEnabled: Record<WeeklyTrendMetricKey, boolean> = {
+    average: true,
+    variability: false,
+    timeInRange: false,
+    mealJump: false,
+  };
   protected sleepCorrelationDates: string[] = [];
   protected sleepCorrelationSleepHours: Array<number | null> = [];
   protected sleepCorrelationFastingLevels: Array<number | null> = [];
   protected sleepCorrelationQualities: Array<SleepQuality | null> = [];
   protected weeklyTrendPoints: WeeklyTrendPoint[] = [];
+  protected weeklyTrendWeekCount = WEEKLY_TREND_WEEK_DEFAULT;
+  protected readonly weeklyTrendWeekCountOptions = Array.from(
+    { length: WEEKLY_TREND_WEEK_MAX - WEEKLY_TREND_WEEK_MIN + 1 },
+    (_, index) => WEEKLY_TREND_WEEK_MIN + index,
+  );
+  protected readonly weeklyTrendMetrics = WEEKLY_TREND_METRICS;
+  protected weeklyTrendMetricEnabled: Record<WeeklyTrendMetricKey, boolean> = {
+    average: true,
+    variability: false,
+    timeInRange: false,
+    mealJump: false,
+  };
+  protected estimatedHbA1cConsideredDays: number | null = null;
+  protected readonly estimatedHbA1cTargetDays = ESTIMATED_HBA1C_TARGET_DAYS;
   protected readonly sleepCorrelationFastingColor = '#c62828';
+  private estimatedHbA1cValue: number | null = null;
 
   protected get maxMealPatternAverage(): number {
     const values = this.mealPatternPoints
@@ -147,11 +200,7 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
   }
 
   protected get estimatedHbA1c(): number | null {
-    if (!this.levels.length) {
-      return null;
-    }
-    const averageMmol = this.levels.reduce((sum, level) => sum + level, 0) / this.levels.length;
-    return (averageMmol + 2.59) / 1.59;
+    return this.estimatedHbA1cValue;
   }
 
   protected get estimatedHbA1cText(): string | null {
@@ -159,24 +208,16 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
     return value === null ? null : value.toFixed(1).replace('.', ',');
   }
 
-  protected get intervalDays(): number | null {
-    if (!this.resolvedDateFrom || !this.resolvedDateTo) {
-      return null;
-    }
-    const from = this.parseIsoDate(this.resolvedDateFrom);
-    const to = this.parseIsoDate(this.resolvedDateTo);
-    if (!from || !to) {
-      return null;
-    }
-    const diffMs = to.getTime() - from.getTime();
-    if (diffMs < 0) {
-      return null;
-    }
-    return Math.floor(diffMs / 86_400_000) + 1;
+  protected get hasDailyTrendSourceData(): boolean {
+    return this.dailyTrendSeries.some((series) => series.values.some((value) => value !== null));
   }
 
   protected get hasDailyTrendData(): boolean {
-    return this.dailyTrendSeries.some((series) => series.values.some((value) => value !== null));
+    return this.selectedDailyTrendSeries.some((series) => series.values.some((value) => value !== null));
+  }
+
+  protected get hasDailyTrendMetricSelected(): boolean {
+    return this.dailyTrendMetrics.some((metric) => this.dailyTrendMetricEnabled[metric.key]);
   }
 
   protected get hasSleepCorrelationData(): boolean {
@@ -186,7 +227,11 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
   }
 
   protected get hasWeeklyTrendData(): boolean {
-    return this.weeklyTrendPoints.some((point) => point.average !== null || point.variability !== null);
+    return this.weeklyTrendPoints.length > 0;
+  }
+
+  protected get hasWeeklyTrendMetricSelected(): boolean {
+    return this.weeklyTrendMetrics.some((metric) => this.weeklyTrendMetricEnabled[metric.key]);
   }
 
   protected formatSigned(value: number | null): string {
@@ -244,7 +289,10 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
     } else {
       this.upper = value;
     }
+    this.recomputeData();
     this.refreshTirChart();
+    this.refreshDailyTrendChart();
+    this.refreshWeeklyTrendChart();
   }
 
   private recomputeData(): void {
@@ -259,6 +307,11 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
     this.levels = this.records
       .flatMap((record) => record.bloodGlucoseMeasurements.map((measurement) => Number(measurement.glucoseLevel)))
       .filter((level) => Number.isFinite(level));
+    const estimatedHbA1cSummary = estimateHbA1cFromRecentRecords(
+      this.allRecords.length ? this.allRecords : this.records,
+    );
+    this.estimatedHbA1cValue = estimatedHbA1cSummary.value;
+    this.estimatedHbA1cConsideredDays = estimatedHbA1cSummary.consideredDays;
     const totals = MEASUREMENT_COLUMNS.map(() => ({ sum: 0, count: 0 }));
     for (const record of this.records) {
       for (const measurement of record.bloodGlucoseMeasurements) {
@@ -356,10 +409,10 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
     });
 
     this.dailyTrendSeries = [
-      { label: 'Átlag', unit: 'mmol/L', color: '#1a56b8', values: dailyAverage },
-      { label: 'Ingadozás', unit: '%', color: '#d97706', values: dailyVariabilityCv },
-      { label: 'Időben a célban', unit: '%', color: '#1f9d55', values: dailyTir },
-      { label: 'Átlagos étkezési ugrás', unit: 'mmol/L', color: '#7c3aed', values: dailyMealJump },
+      { key: 'average', label: 'Átlag', unit: 'mmol/L', color: DAILY_TREND_COLORS.average, values: dailyAverage },
+      { key: 'variability', label: 'Ingadozás', unit: '%', color: DAILY_TREND_COLORS.variability, values: dailyVariabilityCv },
+      { key: 'timeInRange', label: 'Időben a célban', unit: '%', color: DAILY_TREND_COLORS.timeInRange, values: dailyTir },
+      { key: 'mealJump', label: 'Átlagos étkezési ugrás', unit: 'mmol/L', color: DAILY_TREND_COLORS.mealJump, values: dailyMealJump },
     ];
 
     this.weeklyTrendPoints = this.buildWeeklyTrendPoints();
@@ -470,26 +523,64 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
     };
   }
 
-  protected activateDailyTrendSeries(index: number | null): void {
-    this.dailyTrendActiveDatasetIndex = index;
+  protected activateDailyTrendSeries(metricKey: WeeklyTrendMetricKey | null): void {
+    this.dailyTrendActiveMetricKey = metricKey;
     this.applyDailyTrendHighlight();
+  }
+
+  protected setDailyTrendMetricEnabled(metricKey: WeeklyTrendMetricKey, enabled: boolean): void {
+    this.dailyTrendMetricEnabled = {
+      ...this.dailyTrendMetricEnabled,
+      [metricKey]: enabled,
+    };
+    if (!enabled && this.dailyTrendActiveMetricKey === metricKey) {
+      this.dailyTrendActiveMetricKey = null;
+    }
+    this.refreshDailyTrendChart();
+  }
+
+  protected setWeeklyTrendMetricEnabled(metricKey: WeeklyTrendMetricKey, enabled: boolean): void {
+    this.weeklyTrendMetricEnabled = {
+      ...this.weeklyTrendMetricEnabled,
+      [metricKey]: enabled,
+    };
+    this.refreshWeeklyTrendChart();
+  }
+
+  protected setWeeklyTrendWeekCount(value: number): void {
+    const parsed = Number(value);
+    if (!Number.isFinite(parsed)) {
+      return;
+    }
+    const next = Math.min(WEEKLY_TREND_WEEK_MAX, Math.max(WEEKLY_TREND_WEEK_MIN, Math.trunc(parsed)));
+    if (next === this.weeklyTrendWeekCount) {
+      return;
+    }
+    this.weeklyTrendWeekCount = next;
+    this.weeklyTrendPoints = this.buildWeeklyTrendPoints();
+    this.refreshWeeklyTrendChart();
   }
 
   private applyDailyTrendHighlight(): void {
     if (!this.dailyTrendChart) {
       return;
     }
+    const selectedSeries = this.selectedDailyTrendSeries;
+    const activeIndex = this.dailyTrendActiveMetricKey === null
+      ? null
+      : selectedSeries.findIndex((series) => series.key === this.dailyTrendActiveMetricKey);
+    const resolvedActiveIndex = activeIndex !== null && activeIndex >= 0 ? activeIndex : null;
     this.dailyTrendChart.data.datasets.forEach((dataset, index) => {
-      const base = this.dailyTrendSeries[index]?.color ?? '#1a56b8';
-      const dimmed = this.dailyTrendActiveDatasetIndex !== null && this.dailyTrendActiveDatasetIndex !== index;
+      const base = selectedSeries[index]?.color ?? '#1a56b8';
+      const dimmed = resolvedActiveIndex !== null && resolvedActiveIndex !== index;
       const color = dimmed ? this.withAlpha(base, 0.22) : base;
       dataset.borderColor = color;
       dataset.backgroundColor = color;
       dataset.pointBackgroundColor = color;
       dataset.pointBorderColor = color;
-      dataset.pointRadius = this.dailyTrendActiveDatasetIndex === index ? 4 : 2.5;
-      dataset.pointHoverRadius = this.dailyTrendActiveDatasetIndex === index ? 5 : 3.5;
-      dataset.borderWidth = this.dailyTrendActiveDatasetIndex === index ? 2.6 : 2;
+      dataset.pointRadius = resolvedActiveIndex === index ? 4 : 2.5;
+      dataset.pointHoverRadius = resolvedActiveIndex === index ? 5 : 3.5;
+      dataset.borderWidth = resolvedActiveIndex === index ? 2.6 : 2;
     });
     this.dailyTrendChart.update('none');
   }
@@ -537,7 +628,7 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
 
     const weekStart = this.isoWeekStart(anchorDate);
     const weekKeys: Array<{ key: string; label: string }> = [];
-    for (let offset = 7; offset >= 0; offset--) {
+    for (let offset = this.weeklyTrendWeekCount - 1; offset >= 0; offset--) {
       const currentWeekDate = this.addUtcDays(weekStart, -offset * 7);
       const week = this.isoWeekInfo(currentWeekDate);
       weekKeys.push({
@@ -546,7 +637,7 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
       });
     }
 
-    const levelsByWeek = new Map<string, number[]>();
+    const recordsByWeek = new Map<string, DailyRecord[]>();
     for (const record of sourceRecords) {
       const date = this.parseIsoDate(record.date);
       if (!date) {
@@ -554,23 +645,35 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
       }
       const week = this.isoWeekInfo(date);
       const key = `${week.year}-${week.number}`;
-      const bucket = levelsByWeek.get(key) ?? [];
-      for (const measurement of record.bloodGlucoseMeasurements) {
-        const level = Number(measurement.glucoseLevel);
-        if (Number.isFinite(level)) {
-          bucket.push(level);
-        }
-      }
-      levelsByWeek.set(key, bucket);
+      recordsByWeek.set(key, [...(recordsByWeek.get(key) ?? []), record]);
     }
 
     return weekKeys.map(({ key, label }) => {
-      const levels = levelsByWeek.get(key) ?? [];
+      const weeklyRecords = recordsByWeek.get(key) ?? [];
+      const levels = weeklyRecords
+        .flatMap((record) => record.bloodGlucoseMeasurements)
+        .map((measurement) => Number(measurement.glucoseLevel))
+        .filter((level) => Number.isFinite(level));
       const stats = this.variabilityStats(levels);
+      const lower = this.lower;
+      const upper = this.upper;
+      const hasValidRange = !this.invalidRange && lower !== null && upper !== null;
+      const timeInRange = !hasValidRange || !levels.length
+        ? null
+        : (levels.filter((value) => value >= lower && value <= upper).length / levels.length) * 100;
+      const mealJump = this.averageNullable(weeklyRecords.map((record) =>
+        this.averageNullable([
+          this.postprandialDelta(record, 'r'),
+          this.postprandialDelta(record, 'e'),
+          this.postprandialDelta(record, 'v'),
+        ]),
+      ));
       return {
         label,
         average: levels.length ? levels.reduce((sum, level) => sum + level, 0) / levels.length : null,
         variability: stats?.cv ?? null,
+        timeInRange,
+        mealJump,
       };
     });
   }
@@ -602,9 +705,10 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
   private refreshDailyTrendChart(): void {
     this.dailyTrendChart?.destroy();
     this.dailyTrendChart = undefined;
-    if (!this.dailyTrendCanvas || !this.dailyTrendDates.length || !this.hasDailyTrendData) {
+    if (!this.dailyTrendCanvas || !this.dailyTrendDates.length || !this.hasDailyTrendMetricSelected || !this.hasDailyTrendData) {
       return;
     }
+    const selectedSeries = this.selectedDailyTrendSeries;
 
     const colors = getComputedStyle(this.host.nativeElement);
     const textColor = colors.getPropertyValue('--color-chart-text').trim();
@@ -612,14 +716,18 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
     const labelPlugin = {
       id: 'active-line-values',
       afterDatasetsDraw: (chart: Chart<'line', Array<number | null>, string>) => {
-        if (this.dailyTrendActiveDatasetIndex === null) {
+        if (this.dailyTrendActiveMetricKey === null) {
           return;
         }
-        const dataset = chart.data.datasets[this.dailyTrendActiveDatasetIndex];
+        const activeIndex = selectedSeries.findIndex((series) => series.key === this.dailyTrendActiveMetricKey);
+        if (activeIndex < 0) {
+          return;
+        }
+        const dataset = chart.data.datasets[activeIndex];
         if (!dataset) {
           return;
         }
-        const meta = chart.getDatasetMeta(this.dailyTrendActiveDatasetIndex);
+        const meta = chart.getDatasetMeta(activeIndex);
         const ctx = chart.ctx;
         ctx.save();
         ctx.fillStyle = String(dataset.borderColor);
@@ -632,7 +740,7 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
             continue;
           }
           const point = meta.data[i];
-          const text = `${Number(value).toFixed(1).replace('.', ',')}${this.dailyTrendSeries[this.dailyTrendActiveDatasetIndex].unit === '%' ? '%' : ''}`;
+          const text = `${Number(value).toFixed(1).replace('.', ',')}${selectedSeries[activeIndex].unit === '%' ? '%' : ''}`;
           ctx.fillText(text, point.x, point.y - 7);
         }
         ctx.restore();
@@ -643,7 +751,7 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
       type: 'line',
       data: {
         labels: this.dailyTrendDates,
-        datasets: this.dailyTrendSeries.map((series) => ({
+        datasets: selectedSeries.map((series) => ({
           label: `${series.label} (${series.unit})`,
           data: series.values,
           borderColor: series.color,
@@ -666,7 +774,7 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
           tooltip: {
             callbacks: {
               label: (context) => {
-                const unit = this.dailyTrendSeries[context.datasetIndex].unit;
+                const unit = selectedSeries[context.datasetIndex]?.unit ?? '';
                 return `${context.dataset.label}: ${Number(context.parsed.y).toFixed(1).replace('.', ',')}${unit === '%' ? '%' : ` ${unit}`}`;
               },
             },
@@ -686,6 +794,10 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
     });
 
     this.applyDailyTrendHighlight();
+  }
+
+  private get selectedDailyTrendSeries(): DailyTrendSeries[] {
+    return this.dailyTrendSeries.filter((series) => this.dailyTrendMetricEnabled[series.key]);
   }
 
   private refreshSleepCorrelationChart(): void {
@@ -786,37 +898,30 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
     if (!this.weeklyTrendCanvas || !this.weeklyTrendPoints.length || !this.hasWeeklyTrendData) {
       return;
     }
+    const selectedMetrics = this.weeklyTrendMetrics.filter((metric) => this.weeklyTrendMetricEnabled[metric.key]);
+    if (!selectedMetrics.length) {
+      return;
+    }
 
     const colors = getComputedStyle(this.host.nativeElement);
     const textColor = colors.getPropertyValue('--color-chart-text').trim();
     const gridColor = colors.getPropertyValue('--color-chart-grid').trim();
-    const averageColor = colors.getPropertyValue('--color-chart-medicine').trim() || '#6fb7bd';
-    const variabilityColor = colors.getPropertyValue('--color-chart-sleep-correlation-medium').trim() || '#9cc4f7';
+    const hasMmol = selectedMetrics.some((metric) => metric.unit === 'mmol/L');
+    const hasPercent = selectedMetrics.some((metric) => metric.unit === '%');
 
     this.weeklyTrendChart = new Chart(this.weeklyTrendCanvas.nativeElement, {
       type: 'bar',
       data: {
         labels: this.weeklyTrendPoints.map((point) => point.label),
-        datasets: [
-          {
-            label: 'Átlag vércukorszint (mmol/L)',
-            data: this.weeklyTrendPoints.map((point) => point.average),
-            yAxisID: 'yAverage',
-            backgroundColor: averageColor,
-            borderColor: averageColor,
-            borderWidth: 1.2,
-            borderRadius: 4,
-          },
-          {
-            label: 'Ingadozás (CV %)',
-            data: this.weeklyTrendPoints.map((point) => point.variability),
-            yAxisID: 'yVariability',
-            backgroundColor: variabilityColor,
-            borderColor: variabilityColor,
-            borderWidth: 1.2,
-            borderRadius: 4,
-          },
-        ],
+        datasets: selectedMetrics.map((metric) => ({
+          label: `${metric.label} (${metric.unit})`,
+          data: this.weeklyTrendPoints.map((point) => this.weeklyTrendMetricValue(point, metric.key)),
+          yAxisID: metric.unit === '%' ? 'yPercent' : 'yMmol',
+          backgroundColor: metric.color,
+          borderColor: metric.color,
+          borderWidth: 1.2,
+          borderRadius: 4,
+        })),
       },
       options: {
         responsive: true,
@@ -829,10 +934,11 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
                 if (context.parsed.y === null || context.parsed.y === undefined) {
                   return `${context.dataset.label}: –`;
                 }
-                if (context.dataset.yAxisID === 'yVariability') {
-                  return `${context.dataset.label}: ${Number(context.parsed.y).toFixed(1).replace('.', ',')}%`;
-                }
-                return `${context.dataset.label}: ${Number(context.parsed.y).toFixed(1).replace('.', ',')} mmol/L`;
+                const unit = selectedMetrics[context.datasetIndex]?.unit ?? '';
+                const value = Number(context.parsed.y).toFixed(1).replace('.', ',');
+                return unit === '%'
+                  ? `${context.dataset.label}: ${value}%`
+                  : `${context.dataset.label}: ${value} mmol/L`;
               },
             },
           },
@@ -842,25 +948,40 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
             ticks: { color: textColor },
             grid: { color: gridColor },
           },
-          yAverage: {
+          yMmol: {
             type: 'linear',
             position: 'left',
+            display: hasMmol,
             beginAtZero: true,
             ticks: { color: textColor },
             grid: { color: gridColor },
-            title: { display: true, text: 'Átlag (mmol/L)', color: textColor },
+            title: { display: hasMmol, text: 'mmol/L', color: textColor },
           },
-          yVariability: {
+          yPercent: {
             type: 'linear',
             position: 'right',
+            display: hasPercent,
             beginAtZero: true,
             ticks: { color: textColor },
             grid: { drawOnChartArea: false },
-            title: { display: true, text: 'Ingadozás (CV %)', color: textColor },
+            title: { display: hasPercent, text: '%', color: textColor },
           },
         },
       },
     });
+  }
+
+  private weeklyTrendMetricValue(point: WeeklyTrendPoint, metric: WeeklyTrendMetricKey): number | null {
+    if (metric === 'average') {
+      return point.average;
+    }
+    if (metric === 'variability') {
+      return point.variability;
+    }
+    if (metric === 'timeInRange') {
+      return point.timeInRange;
+    }
+    return point.mealJump;
   }
 
   private sleepBarColor(quality: SleepQuality | null, colors: CSSStyleDeclaration): string {

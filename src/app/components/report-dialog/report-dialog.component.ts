@@ -44,6 +44,7 @@ export class ReportDialogComponent implements OnDestroy {
   protected readonly includeVariability = signal(false);
   protected readonly includeSleepCorrelation = signal(false);
   protected readonly includeEstimatedHbA1c = signal(false);
+  protected readonly includeDailyTrend = signal(false);
   protected readonly includeWeeklyTrend = signal(false);
   protected readonly includeDetailedLog = signal(false);
   protected readonly error = signal('');
@@ -62,6 +63,7 @@ export class ReportDialogComponent implements OnDestroy {
     this.includeVariability.set(true);
     this.includeSleepCorrelation.set(true);
     this.includeEstimatedHbA1c.set(true);
+    this.includeDailyTrend.set(true);
     this.includeWeeklyTrend.set(true);
     this.includeDetailedLog.set(true);
     this.error.set('');
@@ -91,6 +93,7 @@ export class ReportDialogComponent implements OnDestroy {
       const includeVariability = this.includeVariability();
       const includeSleepCorrelation = this.includeSleepCorrelation();
       const includeEstimatedHbA1c = this.includeEstimatedHbA1c();
+      const includeDailyTrend = this.includeDailyTrend();
       const includeWeeklyTrend = this.includeWeeklyTrend();
       const includeDiary = this.includeDetailedLog();
       const includeAverages = true;
@@ -113,12 +116,14 @@ export class ReportDialogComponent implements OnDestroy {
         includeVariability,
         includeSleepCorrelation,
         includeEstimatedHbA1c,
+        includeDailyTrend,
         includeWeeklyTrend,
         includeDetailedLog: includeDiary,
         includeAverages,
         comparisonChartImage,
         timeInRangeChartImage,
         timeInRangeSummary,
+        estimatedHbA1cRecords: allRecords,
         weeklyTrendRecords: allRecords,
       });
     } catch (error) {

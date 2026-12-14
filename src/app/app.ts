@@ -90,6 +90,9 @@ export class App implements OnDestroy {
     ),
   );
   protected readonly todayLabel = this.formatDate(this.todayDate());
+  protected readonly printFilteredDateRangeLabel = computed(() =>
+    `${this.formatDateOrDash(this.dateFrom())} – ${this.formatDateOrDash(this.dateTo())}`,
+  );
   protected readonly summary = computed(() => {
     const records = this.filteredRecords();
     const dates = records.map((record) => record.date).sort();
@@ -527,6 +530,10 @@ export class App implements OnDestroy {
   private formatDate(date: string): string {
     const [year, month, day] = date.split('-');
     return `${year}. ${month}. ${day}.`;
+  }
+
+  private formatDateOrDash(date: string): string {
+    return /^\d{4}-\d{2}-\d{2}$/.test(date) ? this.formatDate(date) : '–';
   }
 
   private todayDate(): string {

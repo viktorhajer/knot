@@ -324,3 +324,33 @@ dialog h3 {
     width: 100%;
   }
 }
+
+.welcome-subtitle-print {
+  display: none;
+}
+
+@media print {
+  body {
+    background: #fff !important;
+  }
+
+  .welcome-side,
+  .warning-widget,
+  .page-header {
+    display: none !important;
+  }
+
+  .welcome-subtitle-default {
+    display: none !important;
+  }
+
+  .welcome-subtitle-print {
+    display: inline !important;
+  }
+
+  .welcome,
+  .welcome-on,
+  .overview-card {
+    box-shadow: none !important;
+  }
+}

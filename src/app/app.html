@@ -22,7 +22,10 @@
             </svg>
             <span class="brand-glyco">Glyco</span><span class="brand-sync">Sync</span>
           </h1>
-          <p class="welcome-subtitle">Kövesse nyomon vércukorszintje alakulását egyszerűen és áttekinthetően.</p>
+          <p class="welcome-subtitle">
+            <span class="welcome-subtitle-default">Kövesse nyomon vércukorszintje alakulását egyszerűen és áttekinthetően.</span>
+            <span class="welcome-subtitle-print">{{ printFilteredDateRangeLabel() }}</span>
+          </p>
         </div>
         <div class="welcome-side">
           @if (warnings().length) {

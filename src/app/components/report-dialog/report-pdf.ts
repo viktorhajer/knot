@@ -1,7 +1,9 @@
 import type { Content, TDocumentDefinitions } from 'pdfmake/interfaces';
+import { DEFAULT_TIR_LOWER_BOUND, DEFAULT_TIR_UPPER_BOUND } from '../../constant';
 import type { DailyRecord } from '../../models/daily-record.model';
 import { MEASUREMENT_COLUMNS, measurementColumnIndex } from '../../models/measurement-columns';
 import { sleepQualityForWake, sleepQualityLabel } from '../../models/sleep-quality';
+import { estimateHbA1cFromRecentRecords } from '../estimated-hba1c/estimated-hba1c';
 import { buildDailyLogEntries, sortedMeasurements } from '../glucose-chart-dialog/daily-log';
 import { comparisonDays } from '../glucose-compare-dialog/glucose-comparison';
 
@@ -24,12 +26,14 @@ export interface ReportPdfData {
   includeVariability: boolean;
   includeSleepCorrelation: boolean;
   includeEstimatedHbA1c: boolean;
+  includeDailyTrend: boolean;
   includeWeeklyTrend: boolean;
   includeDetailedLog: boolean;
   includeAverages: boolean;
   comparisonChartImage: string | null;
   timeInRangeChartImage: string | null;
   timeInRangeSummary: TimeInRangeSummary | null;
+  estimatedHbA1cRecords?: DailyRecord[];
   weeklyTrendRecords?: DailyRecord[];
 }
 
@@ -67,6 +71,16 @@ interface WeeklyTrendPoint {
   label: string;
   average: number | null;
   variability: number | null;
+  timeInRange: number | null;
+  mealJump: number | null;
+}
+
+interface DailyTrendRow {
+  date: string;
+  average: number | null;
+  variability: number | null;
+  timeInRange: number | null;
+  mealJump: number | null;
 }
 
 export function reportDocument(data: ReportPdfData): TDocumentDefinitions {
@@ -343,31 +357,40 @@ export function reportDocument(data: ReportPdfData): TDocumentDefinitions {
   }
 
   if (data.includeEstimatedHbA1c) {
-    const estimatedHbA1cValue = estimatedHbA1c(sortedRecords);
-    const hbA1cIntervalDays = dateIntervalDays(data.dateFrom, data.dateTo);
+    const hbA1cSourceRecords = data.estimatedHbA1cRecords?.length ? data.estimatedHbA1cRecords : sortedRecords;
+    const estimatedHbA1cSummary = estimateHbA1cFromRecentRecords(hbA1cSourceRecords);
+    const estimatedHbA1cValue = estimatedHbA1cSummary.value;
+    const hbA1cConsideredDays = estimatedHbA1cSummary.consideredDays;
+    const hbA1cTargetDays = estimatedHbA1cSummary.targetDays;
     const hbA1cSection: Content[] = [{ text: 'Becsült HbA1c (eHbA1c)', style: 'heading' }];
     if (estimatedHbA1cValue === null) {
       hbA1cSection.push({
-        text: 'A megadott dátumtartományban nincs elég mérés a becsléshez.',
+        text: `Az utolsó ${hbA1cTargetDays} nap adatai alapján nincs elég mérés a becsléshez.`,
         margin: [0, 0, 0, 6],
       });
     } else {
       hbA1cSection.push(
         { text: `~${oneDecimalFormat.format(estimatedHbA1cValue)}%`, bold: true, fontSize: 14, margin: [0, 0, 0, 2] },
         {
-          text: 'Becsült hosszú távú átlag a kiválasztott időszak mérései alapján.',
+          text: `Becsült hosszú távú átlag az utolsó ${hbA1cTargetDays} nap mérései alapján.`,
           margin: [0, 0, 0, 6],
         },
       );
+    }
+    if (hbA1cConsideredDays !== null) {
+      hbA1cSection.push({
+        text: `A számítás ${hbA1cConsideredDays} napot vett figyelembe.`,
+        margin: [0, 0, 0, 6],
+      });
     }
     hbA1cSection.push(
       { text: 'Mi ez: A labor HbA1c becsült értéke az elmúlt időszak átlagos vércukorszintje alapján.' },
       { text: 'Hogyan számoljuk: eHbA1c (%) = (átlagos vércukor [mmol/L] + 2,59) / 1,59.' },
       { text: 'Ajánlott időintervallum: legalább 30 nap, ideálisan 90 nap.' },
     );
-    if (hbA1cIntervalDays !== null && hbA1cIntervalDays < 30) {
+    if (hbA1cConsideredDays !== null && hbA1cConsideredDays < 30) {
       hbA1cSection.push({
-        text: `A jelenlegi időszak ${hbA1cIntervalDays} napos; a pontosabb becsléshez állítson be legalább 30 napot.`,
+        text: `A számítás csak ${hbA1cConsideredDays} napot tudott figyelembe venni; a pontosabb becsléshez legalább 30 nap javasolt.`,
         color: '#b91c1c',
         margin: [0, 0, 0, 6],
       });
@@ -379,21 +402,58 @@ export function reportDocument(data: ReportPdfData): TDocumentDefinitions {
     });
   }
 
+  if (data.includeDailyTrend) {
+    const dailyTrendRows = buildDailyTrendRows(sortedRecords);
+    const dailyTrendSection: Content[] = [{ text: 'Napi elmozdulás', style: 'heading' }];
+    if (dailyTrendRows.length) {
+      dailyTrendSection.push({
+        table: {
+          headerRows: 1,
+          widths: [74, '*', '*', '*', '*'],
+          body: [
+            ['Nap', 'Átlag (mmol/L)', 'Ingadozás (%)', 'Időben a célban (%)', 'Átlagos étkezési ugrás (mmol/L)'],
+            ...dailyTrendRows.map((row) => [
+              row.date,
+              row.average === null ? '–' : averageFormat.format(row.average),
+              row.variability === null ? '–' : averageFormat.format(row.variability),
+              row.timeInRange === null ? '–' : averageFormat.format(row.timeInRange),
+              row.mealJump === null ? '–' : averageFormat.format(row.mealJump),
+            ]),
+          ],
+        },
+        margin: [0, 0, 0, 6],
+        fontSize: 9,
+      });
+    } else {
+      dailyTrendSection.push({
+        text: 'A rendelkezésre álló adatok alapján a napi bontás nem készíthető el.',
+        margin: [0, 0, 0, 6],
+      });
+    }
+    content.push({
+      unbreakable: true,
+      stack: dailyTrendSection,
+      margin: [0, 0, 0, 6],
+    });
+  }
+
   if (data.includeWeeklyTrend) {
     const weeklySourceRecords = data.weeklyTrendRecords?.length ? data.weeklyTrendRecords : sortedRecords;
     const weeklyTrendPoints = buildWeeklyTrendPoints(weeklySourceRecords);
-    const weeklyTrendSection: Content[] = [{ text: 'Heti átlag és ingadozás (utolsó 8 hét)', style: 'heading' }];
+    const weeklyTrendSection: Content[] = [{ text: 'Heti elmozdulás', style: 'heading' }];
     if (weeklyTrendPoints.length) {
       weeklyTrendSection.push({
         table: {
           headerRows: 1,
-          widths: [74, '*', '*'],
+          widths: [74, '*', '*', '*', '*'],
           body: [
-            ['Hét', 'Átlag vércukorszint (mmol/L)', 'Ingadozás (CV %)'],
+            ['Hét', 'Átlag (mmol/L)', 'Ingadozás (%)', 'Időben a célban (%)', 'Átlagos étkezési ugrás (mmol/L)'],
             ...weeklyTrendPoints.map((point) => [
               point.label,
               point.average === null ? '–' : averageFormat.format(point.average),
               point.variability === null ? '–' : averageFormat.format(point.variability),
+              point.timeInRange === null ? '–' : averageFormat.format(point.timeInRange),
+              point.mealJump === null ? '–' : averageFormat.format(point.mealJump),
             ]),
           ],
         },
@@ -522,31 +582,6 @@ function buildMealPattern(records: DailyRecord[]): MealPatternPoint[] {
   });
 }
 
-function estimatedHbA1c(records: DailyRecord[]): number | null {
-  const levels = records
-    .flatMap((record) => record.bloodGlucoseMeasurements)
-    .map((measurement) => Number(measurement.glucoseLevel))
-    .filter((level) => Number.isFinite(level));
-  if (!levels.length) {
-    return null;
-  }
-  const averageMmol = levels.reduce((sum, level) => sum + level, 0) / levels.length;
-  return (averageMmol + 2.59) / 1.59;
-}
-
-function dateIntervalDays(dateFrom: string, dateTo: string): number | null {
-  const from = parseIsoDate(dateFrom);
-  const to = parseIsoDate(dateTo);
-  if (!from || !to) {
-    return null;
-  }
-  const diffMs = to.getTime() - from.getTime();
-  if (diffMs < 0) {
-    return null;
-  }
-  return Math.floor(diffMs / 86_400_000) + 1;
-}
-
 function parseIsoDate(value: string): Date | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
   if (!match) {
@@ -572,6 +607,27 @@ function parseIsoDate(value: string): Date | null {
   return parsed;
 }
 
+function buildDailyTrendRows(records: DailyRecord[]): DailyTrendRow[] {
+  return records.map((record) => {
+    const levels = record.bloodGlucoseMeasurements
+      .map((measurement) => Number(measurement.glucoseLevel))
+      .filter((level) => Number.isFinite(level));
+    const stats = variabilityStats(levels);
+    const inRange = levels.filter((value) => value >= DEFAULT_TIR_LOWER_BOUND && value <= DEFAULT_TIR_UPPER_BOUND).length;
+    return {
+      date: record.date,
+      average: levels.length ? levels.reduce((sum, level) => sum + level, 0) / levels.length : null,
+      variability: stats?.cv ?? null,
+      timeInRange: levels.length ? (inRange / levels.length) * 100 : null,
+      mealJump: averageNullable([
+        postprandialDelta(record, 'r'),
+        postprandialDelta(record, 'e'),
+        postprandialDelta(record, 'v'),
+      ]),
+    };
+  });
+}
+
 function buildWeeklyTrendPoints(records: DailyRecord[]): WeeklyTrendPoint[] {
   const anchorDateText = records
     .map((record) => record.date)
@@ -593,7 +649,7 @@ function buildWeeklyTrendPoints(records: DailyRecord[]): WeeklyTrendPoint[] {
     });
   }
 
-  const levelsByWeek = new Map<string, number[]>();
+  const recordsByWeek = new Map<string, DailyRecord[]>();
   for (const record of records) {
     const date = parseIsoDate(record.date);
     if (!date) {
@@ -601,23 +657,31 @@ function buildWeeklyTrendPoints(records: DailyRecord[]): WeeklyTrendPoint[] {
     }
     const week = isoWeekInfo(date);
     const key = `${week.year}-${week.number}`;
-    const bucket = levelsByWeek.get(key) ?? [];
-    for (const measurement of record.bloodGlucoseMeasurements) {
-      const level = Number(measurement.glucoseLevel);
-      if (Number.isFinite(level)) {
-        bucket.push(level);
-      }
-    }
-    levelsByWeek.set(key, bucket);
+    recordsByWeek.set(key, [...(recordsByWeek.get(key) ?? []), record]);
   }
 
   return weekKeys.map(({ key, label }) => {
-    const levels = levelsByWeek.get(key) ?? [];
+    const weeklyRecords = recordsByWeek.get(key) ?? [];
+    const levels = weeklyRecords
+      .flatMap((record) => record.bloodGlucoseMeasurements)
+      .map((measurement) => Number(measurement.glucoseLevel))
+      .filter((level) => Number.isFinite(level));
     const stats = variabilityStats(levels);
+    const inRange = levels.filter((value) => value >= DEFAULT_TIR_LOWER_BOUND && value <= DEFAULT_TIR_UPPER_BOUND).length;
+    const timeInRange = levels.length ? (inRange / levels.length) * 100 : null;
+    const mealJump = averageNullable(weeklyRecords.map((record) =>
+      averageNullable([
+        postprandialDelta(record, 'r'),
+        postprandialDelta(record, 'e'),
+        postprandialDelta(record, 'v'),
+      ]),
+    ));
     return {
       label,
       average: levels.length ? levels.reduce((sum, level) => sum + level, 0) / levels.length : null,
       variability: stats?.cv ?? null,
+      timeInRange,
+      mealJump,
     };
   });
 }

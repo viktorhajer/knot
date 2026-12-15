@@ -1,3 +1,4 @@
+import { ACTIVITY_DIARY_ENTRY_TYPE } from '../../models/daily-record.model';
 import type { BloodGlucoseMeasurement, DiaryEntry, InsulinAdministration, Medicine } from '../../models/daily-record.model';
 import { MEASUREMENT_COLUMNS, measurementColumnIndex } from '../../models/measurement-columns';
 
@@ -9,6 +10,11 @@ export interface DailyLogEntry {
 
 export const GLUCOSE_ENTRY_COLOR = '#1b668f';
 export const INSULIN_AND_MEDICINE_ENTRY_COLOR = '#0b8548';
+
+interface BuildDailyLogEntriesOptions {
+  diaryDescriptionPrefix?: string;
+  activityDiaryColor?: string;
+}
 
 export function timeInMinutes(time: string): number {
   const [hour, minute] = time.split(':').map(Number);
@@ -33,7 +39,9 @@ export function buildDailyLogEntries(
   insulinAdministrations: InsulinAdministration[],
   medicines: Medicine[],
   numberFormat: Intl.NumberFormat,
+  options?: BuildDailyLogEntriesOptions,
 ): DailyLogEntry[] {
+  const diaryDescriptionPrefix = options?.diaryDescriptionPrefix ?? 'Naplóbejegyzés: ';
   return [
     ...sortedMeasurements(measurements).map((measurement) => ({
       time: measurement.time,
@@ -42,7 +50,8 @@ export function buildDailyLogEntries(
     })),
     ...diaryEntries.map((entry) => ({
       time: entry.time,
-      description: `Naplóbejegyzés: ${entry.description}`,
+      description: `${diaryDescriptionPrefix}${entry.description}`,
+      color: entry.type === ACTIVITY_DIARY_ENTRY_TYPE ? options?.activityDiaryColor : undefined,
     })),
     ...insulinAdministrations.map((insulin) => ({
       time: insulin.time,

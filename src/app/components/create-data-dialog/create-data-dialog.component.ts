@@ -1,6 +1,12 @@
 import { ChangeDetectorRef, Component, ElementRef, inject, input, output, viewChild } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
-import { DailyRecord, SleepQuality } from '../../models/daily-record.model';
+import {
+  ACTIVITY_DIARY_ENTRY_TYPE,
+  DEFAULT_DIARY_ENTRY_TYPE,
+  DiaryEntryType,
+  DailyRecord,
+  SleepQuality,
+} from '../../models/daily-record.model';
 import { DEFAULT_SLEEP_QUALITY, SLEEP_QUALITY_OPTIONS } from '../../models/sleep-quality';
 
 type DataType = 'glucose' | 'insulin' | 'diaryEntry' | 'medicine' | 'sleep';
@@ -31,6 +37,11 @@ export class CreateDataDialogComponent {
   protected sleepType: SleepType = 'wake';
   protected sleepQuality: SleepQuality = DEFAULT_SLEEP_QUALITY;
   protected readonly sleepQualityOptions = SLEEP_QUALITY_OPTIONS;
+  protected diaryEntryType: DiaryEntryType = DEFAULT_DIARY_ENTRY_TYPE;
+  protected readonly diaryEntryTypeOptions = [
+    { value: DEFAULT_DIARY_ENTRY_TYPE, label: 'Étkezés' },
+    { value: ACTIVITY_DIARY_ENTRY_TYPE, label: 'Aktivitás' },
+  ] as const;
   protected description = '';
   protected descriptionError = false;
 
@@ -48,6 +59,7 @@ export class CreateDataDialogComponent {
       mealRelation: 'AC',
       sleepType: 'wake',
       sleepQuality: DEFAULT_SLEEP_QUALITY,
+      diaryEntryType: DEFAULT_DIARY_ENTRY_TYPE,
       description: '',
     });
     this.type = 'glucose';
@@ -58,6 +70,7 @@ export class CreateDataDialogComponent {
     this.mealRelation = 'AC';
     this.sleepType = 'wake';
     this.sleepQuality = DEFAULT_SLEEP_QUALITY;
+    this.diaryEntryType = DEFAULT_DIARY_ENTRY_TYPE;
     this.description = '';
     this.descriptionError = false;
     this.changeDetector.detectChanges();
@@ -118,7 +131,7 @@ export class CreateDataDialogComponent {
     } else if (this.type === 'insulin') {
       record.insulinAdministrations.push({ time: this.time });
     } else if (this.type === 'diaryEntry') {
-      record.diaryEntries.push({ time: this.time, description: this.description.trim() });
+      record.diaryEntries.push({ time: this.time, description: this.description.trim(), type: this.diaryEntryType });
     } else if (this.type === 'medicine') {
       record.medicines.push({ time: this.time, description: this.description.trim() });
     } else if (this.type === 'sleep') {

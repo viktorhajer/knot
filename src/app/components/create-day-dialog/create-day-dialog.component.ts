@@ -1,6 +1,11 @@
 import { ChangeDetectorRef, Component, ElementRef, inject, input, output, viewChild } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
-import { DailyRecord, SleepQuality } from '../../models/daily-record.model';
+import {
+  ACTIVITY_DIARY_ENTRY_TYPE,
+  DEFAULT_DIARY_ENTRY_TYPE,
+  DailyRecord,
+  SleepQuality,
+} from '../../models/daily-record.model';
 import { MEASUREMENT_COLUMNS } from '../../models/measurement-columns';
 import { DEFAULT_SLEEP_QUALITY, SLEEP_QUALITY_OPTIONS } from '../../models/sleep-quality';
 
@@ -15,7 +20,7 @@ interface GlucoseField {
 interface DiaryRow {
   time: string;
   description: string;
-  isMedicine: boolean;
+  entryType: 'meal' | 'activity' | 'medicine';
 }
 
 @Component({
@@ -62,7 +67,7 @@ export class CreateDayDialogComponent {
       glucoseLevel: null,
     }));
     this.insulinTimes = ['', '', '', ''];
-    this.diaryRows = [{ time: '', description: '', isMedicine: false }];
+    this.diaryRows = [{ time: '', description: '', entryType: 'meal' }];
     this.validationError = '';
     this.form().resetForm({
       date: this.date,
@@ -93,16 +98,16 @@ export class CreateDayDialogComponent {
   }
 
   protected addDiaryRow(): void {
-    this.diaryRows = [...this.diaryRows, { time: '', description: '', isMedicine: false }];
+    this.diaryRows = [...this.diaryRows, { time: '', description: '', entryType: 'meal' }];
   }
 
-  protected onDiaryMedicineChange(index: number, isMedicine: boolean): void {
+  protected onDiaryTypeChange(index: number, entryType: DiaryRow['entryType']): void {
     const row = this.diaryRows[index];
     if (!row) {
       return;
     }
-    row.isMedicine = isMedicine;
-    if (isMedicine && !this.normalize(row.description)) {
+    row.entryType = entryType;
+    if (entryType === 'medicine' && !this.normalize(row.description)) {
       row.description = this.normalize(this.defaultMedicineDiaryDescription());
     }
   }
@@ -165,10 +170,14 @@ export class CreateDayDialogComponent {
       if (!hasDiaryTime) {
         continue;
       }
-      if (row.isMedicine) {
+      if (row.entryType === 'medicine') {
         medicines.push({ time: diaryTime, description: diaryDescription });
       } else {
-        diaryEntries.push({ time: diaryTime, description: diaryDescription });
+        diaryEntries.push({
+          time: diaryTime,
+          description: diaryDescription,
+          type: row.entryType === 'activity' ? ACTIVITY_DIARY_ENTRY_TYPE : DEFAULT_DIARY_ENTRY_TYPE,
+        });
       }
     }
 
@@ -198,7 +207,7 @@ export class CreateDayDialogComponent {
     return this.needleReplaced || !!this.normalize(this.wakeUpTime) || !!this.normalize(this.bedTime) ||
       this.glucoseFields.some((field) => this.normalize(field.time) || field.glucoseLevel !== null) ||
       this.insulinTimes.some((time) => this.normalize(time)) ||
-      this.diaryRows.some((row) => this.normalize(row.time) || this.normalize(row.description) || row.isMedicine);
+      this.diaryRows.some((row) => this.normalize(row.time) || this.normalize(row.description) || row.entryType !== 'meal');
   }
 
   private hasAnySavableData(): boolean {

@@ -21,6 +21,14 @@
         </select>
       }
     } @else {
+      @if (isDiaryEntrySelection(selection)) {
+        <label for="edit-diary-type">Napló típusa</label>
+        <select id="edit-diary-type" name="diaryEntryType" [(ngModel)]="diaryEntryType">
+          @for (option of diaryEntryTypeOptions; track option.value) {
+            <option [ngValue]="option.value">{{ option.label }}</option>
+          }
+        </select>
+      }
       <label for="edit-meal-description">Bejegyzés</label>
       <input id="edit-meal-description" name="description" type="text" [(ngModel)]="description" required />
       @if (descriptionError) {

@@ -85,7 +85,7 @@
                           <span class="history-text">Inzulin beadása</span>
                         </button>
                       } @else if (entry.kind === 'diaryEntry') {
-                        <button type="button" class="meal history-entry-button" [attr.aria-label]="'Naplóbejegyzés szerkesztése: ' + row.date + ' ' + entry.time + ' ' + entry.diaryEntry.description" (click)="editMealDialog.open({ record: row.record, diaryEntry: entry.diaryEntry, index: entry.index })">
+                        <button type="button" class="meal history-entry-button" [class.activity]="entry.diaryEntry.type === 2" [style.color]="entry.diaryEntry.type === 2 ? activityDiaryColor : null" [attr.aria-label]="'Naplóbejegyzés szerkesztése: ' + row.date + ' ' + entry.time + ' ' + entry.diaryEntry.description" (click)="editMealDialog.open({ record: row.record, diaryEntry: entry.diaryEntry, index: entry.index })">
                           <span class="history-time">{{ entry.time }}</span>
                           <span class="history-text">{{ entry.diaryEntry.description }}</span>
                         </button>

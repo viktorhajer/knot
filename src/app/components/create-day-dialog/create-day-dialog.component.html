@@ -80,10 +80,16 @@
               }
               <input [id]="'diary-description-' + index" [name]="'diaryDescription' + index" type="text" [attr.aria-label]="'Napló bejegyzés ' + (index + 1)" [(ngModel)]="row.description" />
             </div>
-            <label class="checkbox-label diary-medicine-field" [for]="'diary-is-medicine-' + index">
-              <input [id]="'diary-is-medicine-' + index" [name]="'diaryIsMedicine' + index" type="checkbox" [ngModel]="row.isMedicine" (ngModelChange)="onDiaryMedicineChange(index, $event)" />
-              Gyógyszer?
-            </label>
+            <div class="diary-type-field">
+              @if (index === 0) {
+                <label [for]="'diary-type-' + index">Típus</label>
+              }
+              <select [id]="'diary-type-' + index" [name]="'diaryType' + index" [ngModel]="row.entryType" [attr.aria-label]="'Napló típus ' + (index + 1)" (ngModelChange)="onDiaryTypeChange(index, $event)">
+                <option value="meal">Étkezés</option>
+                <option value="activity">Aktivitás</option>
+                <option value="medicine">Gyógyszer</option>
+              </select>
+            </div>
             @if (isLast) {
               <button type="button" class="add-row-button" aria-label="Új napló sor hozzáadása" title="Új napló sor hozzáadása" (click)="addDiaryRow()">+</button>
             } @else {

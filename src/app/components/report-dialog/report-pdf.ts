@@ -1,5 +1,5 @@
 import type { Content, TDocumentDefinitions } from 'pdfmake/interfaces';
-import { DEFAULT_TIR_LOWER_BOUND, DEFAULT_TIR_UPPER_BOUND } from '../../constant';
+import { DEFAULT_TIR_LOWER_BOUND, DEFAULT_TIR_UPPER_BOUND, DIARY_ACTIVITY_COLOR } from '../../constant';
 import type { DailyRecord } from '../../models/daily-record.model';
 import { MEASUREMENT_COLUMNS, measurementColumnIndex } from '../../models/measurement-columns';
 import { sleepQualityForWake, sleepQualityLabel } from '../../models/sleep-quality';
@@ -490,6 +490,7 @@ export function reportDocument(data: ReportPdfData): TDocumentDefinitions {
           insulin,
           medicines,
           numberFormat,
+          { diaryDescriptionPrefix: '', activityDiaryColor: DIARY_ACTIVITY_COLOR },
         ),
         ...buildSleepLogEntries(records),
       ].sort((a, b) => minutesFromTime(a.time) - minutesFromTime(b.time));

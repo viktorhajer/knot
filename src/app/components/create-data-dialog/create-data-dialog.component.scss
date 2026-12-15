@@ -1,8 +1,9 @@
 dialog {
   border: 0;
-  border-radius: 0.6rem;
-  box-shadow: 0 2px 12px var(--color-shadow);
-  max-width: 24rem;
+  border-radius: 0.95rem;
+  box-shadow: 0 14px 36px var(--color-confirm-dialog-shadow);
+  max-width: 38rem;
+  padding: 1.1rem 1.35rem 1.25rem;
   width: calc(100% - 3rem);
   font-family: system-ui, sans-serif;
 }
@@ -23,23 +24,29 @@ h2 {
 }
 
 form {
+  border-top: 1px solid var(--color-confirm-dialog-divider);
   display: grid;
   gap: 0.5rem;
+  padding-top: 1rem;
+}
+
+label {
+  color: var(--color-confirm-dialog-text);
 }
 
 input, select {
-  border: 1px solid var(--color-input-border);
+  border: 1px solid var(--color-confirm-dialog-divider);
   border-radius: 0.3rem;
   font: inherit;
   padding: 0.4rem;
 }
 
 button {
-  background: var(--color-empty-state-background);
-  border: 1px solid var(--color-ui-action-border);
+  background: var(--a-bg);
+  border: 1px solid var(--a-abr);
   border-radius: 0.7rem;
   box-shadow: none;
-  color: var(--color-ui-action-text);
+  color: var(--a-atx);
   cursor: pointer;
   font: inherit;
   font-weight: 600;
@@ -76,16 +83,22 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   margin-top: 1rem;
 }
 
+.dialog-actions button {
+  min-width: 7.8rem;
+}
+
 .dialog-actions button:first-child {
-  background: linear-gradient(180deg, var(--color-ui-action-gradient-start) 0%, var(--color-ui-action-gradient-end) 100%);
-  border-color: var(--color-ui-action-border-strong);
-  box-shadow: 0 6px 16px var(--color-ui-action-shadow);
-  color: var(--color-empty-state-background);
+  background: linear-gradient(180deg, var(--a-ags) 0%, var(--a-age) 100%);
+  border-color: var(--a-abs);
+  box-shadow: 0 6px 16px var(--a-ash);
+  color: var(--a-bg);
+}
+
+.dialog-actions button:not(:first-child) {
+  background: var(--a-bg);
 }
 
 .error {
   color: var(--color-error);
   margin: 0;
 }
-
-

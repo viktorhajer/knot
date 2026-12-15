@@ -1,5 +1,8 @@
 /** A local time in H:mm or HH:mm format. */
 export type LocalTime = string;
+export type DiaryEntryType = 1 | 2;
+export const DEFAULT_DIARY_ENTRY_TYPE: DiaryEntryType = 1;
+export const ACTIVITY_DIARY_ENTRY_TYPE: DiaryEntryType = 2;
 
 export interface BloodGlucoseMeasurement {
   time: LocalTime;
@@ -15,6 +18,7 @@ export interface InsulinAdministration {
 export interface DiaryEntry {
   time: LocalTime;
   description: string;
+  type?: DiaryEntryType;
 }
 
 export interface Medicine {

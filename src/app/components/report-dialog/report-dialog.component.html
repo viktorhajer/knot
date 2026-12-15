@@ -3,7 +3,7 @@
     <h2 id="report-title">Report készítése</h2>
     <button class="close-icon" type="button" aria-label="Bezárás" (click)="close()">&#215;</button>
   </div>
-  <p>{{ dateFrom }} – {{ dateTo }}</p>
+  <p class="date-range">Időszak: {{ dateFrom }} – {{ dateTo }}</p>
   <fieldset>
     <legend>Tartalom</legend>
     <label><input type="checkbox" [ngModel]="includeComparisonChart()" (ngModelChange)="includeComparisonChart.set($event)" /> Vércukor-görbék</label>

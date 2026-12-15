@@ -1,8 +1,11 @@
 import { Injectable } from '@angular/core';
 import { parse, unparse } from 'papaparse';
 import {
+  ACTIVITY_DIARY_ENTRY_TYPE,
   BloodGlucoseMeasurement,
+  DEFAULT_DIARY_ENTRY_TYPE,
   DiaryEntry,
+  DiaryEntryType,
   DailyRecord,
   InsulinAdministration,
   Medicine,
@@ -31,7 +34,7 @@ export class DailyRecordCsvService {
       ).join('|'),
       record.insulinAdministrations.map((administration) => administration.time).join('|'),
       record.diaryEntries.map((entry) =>
-        `${prefix(entry.description)}${entry.time} ${escape(entry.description)}`).join('|'),
+        `${prefix(entry.description)}${entry.time}${this.serializeDiaryEntryType(entry.type)} ${escape(entry.description)}`).join('|'),
       record.medicines.map((medicine) =>
         `${prefix(medicine.description)}${medicine.time} ${escape(medicine.description)}`).join('|'),
       this.serializeSleepPeriod(record.sleep),
@@ -133,14 +136,15 @@ export class DailyRecordCsvService {
   }
 
   private parseDiaryEntry(entry: string, row: number): DiaryEntry {
-    const match = /^(\d{1,2}:\d{2})\s+([\s\S]+)$/.exec(entry);
-    if (!match || !match[2].trim()) {
+    const match = /^(\d{1,2}:\d{2})(?:\s*-\s*(\d+))?\s+([\s\S]+)$/.exec(entry);
+    if (!match || !match[3].trim()) {
       throw new Error(`Row ${row}: invalid diary entry "${entry}"`);
     }
 
     return {
       time: this.parseTime(match[1], row),
-      description: match[2].trim(),
+      description: match[3].trim(),
+      type: match[2] ? this.parseDiaryEntryType(match[2], row, entry) : DEFAULT_DIARY_ENTRY_TYPE,
     };
   }
 
@@ -187,6 +191,18 @@ export class DailyRecordCsvService {
       return '';
     }
     return `${wakeUpTime}-${bedTime}-${sleepQualityCode(normalizeSleepQuality(sleep?.quality))}`;
+  }
+
+  private parseDiaryEntryType(type: string, row: number, entry: string): DiaryEntryType {
+    const parsedType = Number(type);
+    if (parsedType !== DEFAULT_DIARY_ENTRY_TYPE && parsedType !== ACTIVITY_DIARY_ENTRY_TYPE) {
+      throw new Error(`Row ${row}: invalid diary entry type "${type}" in "${entry}"`);
+    }
+    return parsedType;
+  }
+
+  private serializeDiaryEntryType(type: DiaryEntry['type']): string {
+    return type === ACTIVITY_DIARY_ENTRY_TYPE ? `-${ACTIVITY_DIARY_ENTRY_TYPE}` : '';
   }
 
   private parseTime(value: string, row: number): string {

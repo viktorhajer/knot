@@ -1,5 +1,12 @@
 import { Component, computed, ElementRef, input, output, signal, viewChild } from '@angular/core';
-import { GLUCOSE_DANGEROUSLY_HIGH_THRESHOLD, GLUCOSE_GREEN_MAX, GLUCOSE_GREEN_MIN, GLUCOSE_HIGH_THRESHOLD, GLUCOSE_LOW_THRESHOLD } from '../../constant';
+import {
+  DIARY_ACTIVITY_COLOR,
+  GLUCOSE_DANGEROUSLY_HIGH_THRESHOLD,
+  GLUCOSE_GREEN_MAX,
+  GLUCOSE_GREEN_MIN,
+  GLUCOSE_HIGH_THRESHOLD,
+  GLUCOSE_LOW_THRESHOLD,
+} from '../../constant';
 import { BloodGlucoseMeasurement, DailyRecord, DiaryEntryChange, MeasurementChange, InsulinSelection, MedicineChange, NeedleReplacementChange, SleepChange } from '../../models/daily-record.model';
 import { MEASUREMENT_COLUMNS, measurementColumnIndex } from '../../models/measurement-columns';
 import { sleepQualityForWake, sleepQualityLabel } from '../../models/sleep-quality';
@@ -49,6 +56,7 @@ export class DailyRecordTableComponent {
     level > GLUCOSE_HIGH_THRESHOLD && level <= GLUCOSE_DANGEROUSLY_HIGH_THRESHOLD;
   protected readonly isGreenGlucose = (level: number): boolean =>
     level >= GLUCOSE_GREEN_MIN && level <= GLUCOSE_GREEN_MAX;
+  protected readonly activityDiaryColor = DIARY_ACTIVITY_COLOR;
   protected readonly sleepQualityLabel = sleepQualityLabel;
 
   protected isHistoryExpanded(record: DailyRecord): boolean {

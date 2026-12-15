@@ -1,7 +1,10 @@
 import { ChangeDetectorRef, Component, ElementRef, inject, output, viewChild } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
 import {
+  ACTIVITY_DIARY_ENTRY_TYPE,
+  DEFAULT_DIARY_ENTRY_TYPE,
   DiaryEntryChange,
+  DiaryEntryType,
   DiaryEntrySelection,
   MedicineChange,
   MedicineSelection,
@@ -34,6 +37,11 @@ export class EditMealDialogComponent {
 
   protected time = '';
   protected description = '';
+  protected diaryEntryType: DiaryEntryType = DEFAULT_DIARY_ENTRY_TYPE;
+  protected readonly diaryEntryTypeOptions = [
+    { value: DEFAULT_DIARY_ENTRY_TYPE, label: 'Étkezés' },
+    { value: ACTIVITY_DIARY_ENTRY_TYPE, label: 'Aktivitás' },
+  ] as const;
   protected sleepKind: SleepKind = 'wakeUpTime';
   protected sleepQuality: SleepQuality = DEFAULT_SLEEP_QUALITY;
   protected readonly sleepQualityOptions = SLEEP_QUALITY_OPTIONS;
@@ -53,12 +61,16 @@ export class EditMealDialogComponent {
       : 'medicine' in selection
         ? selection.medicine.description
         : '';
+    this.diaryEntryType = 'diaryEntry' in selection
+      ? selection.diaryEntry.type ?? DEFAULT_DIARY_ENTRY_TYPE
+      : DEFAULT_DIARY_ENTRY_TYPE;
     this.sleepKind = 'kind' in selection ? selection.kind : 'wakeUpTime';
     this.sleepQuality = normalizeSleepQuality(selection.record.sleep?.quality);
     this.descriptionError = false;
     this.form().resetForm({
       time: this.time,
       description: this.description,
+      diaryEntryType: this.diaryEntryType,
       sleepKind: this.sleepKind,
       sleepQuality: this.sleepQuality,
     });
@@ -87,7 +99,7 @@ export class EditMealDialogComponent {
           : { kind: this.sleepKind, time: this.time },
       });
     } else if ('diaryEntry' in selection) {
-      const fields = { time: this.time, description: this.description.trim() };
+      const fields = { time: this.time, description: this.description.trim(), type: this.diaryEntryType };
       this.changed.emit({ selection, diaryEntry: { ...selection.diaryEntry, ...fields } });
     } else {
       const fields = { time: this.time, description: this.description.trim() };
@@ -125,5 +137,11 @@ export class EditMealDialogComponent {
     selection: DiaryEntrySelection | MedicineSelection | SleepSelection | null,
   ): selection is SleepSelection {
     return !!selection && 'kind' in selection;
+  }
+
+  protected isDiaryEntrySelection(
+    selection: DiaryEntrySelection | MedicineSelection | SleepSelection | null,
+  ): selection is DiaryEntrySelection {
+    return !!selection && 'diaryEntry' in selection;
   }
 }

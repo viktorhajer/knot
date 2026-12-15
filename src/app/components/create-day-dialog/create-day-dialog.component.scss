@@ -82,16 +82,16 @@ form {
   align-items: end;
   display: grid;
   gap: 0.5rem;
-  grid-template-columns: minmax(8rem, 10rem) minmax(16rem, 1fr) max-content max-content;
+  grid-template-columns: minmax(8rem, 10rem) minmax(16rem, 1fr) minmax(9rem, 12rem) max-content;
 }
 
 .diary-time-field,
 .diary-description-field,
-.diary-medicine-field {
+.diary-type-field {
   margin: 0;
 }
 
-.diary-medicine-field {
+.diary-type-field {
   white-space: nowrap;
 }
 

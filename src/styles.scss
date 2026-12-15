@@ -264,6 +264,28 @@ dialog h3 {
   width: 1rem;
 }
 
+.settings-dialog {
+  border-radius: 0.95rem;
+  box-shadow: 0 14px 36px var(--color-confirm-dialog-shadow);
+  max-width: 38rem;
+  padding: 1.1rem 1.35rem 1.25rem;
+}
+
+.settings-dialog .settings-fields {
+  border-top: 1px solid var(--color-confirm-dialog-divider);
+  gap: 0.55rem;
+  margin: 0;
+  padding-top: 1rem;
+}
+
+.settings-dialog .settings-fields label {
+  color: var(--color-confirm-dialog-text);
+}
+
+.settings-dialog .settings-fields input {
+  border-color: var(--color-confirm-dialog-divider);
+}
+
 .advice-tip-box {
   align-items: flex-start;
   background: var(--color-overview-info-background);

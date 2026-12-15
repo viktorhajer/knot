@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { DailyRecord } from '../models/daily-record.model';
+import { DEFAULT_DIARY_ENTRY_TYPE, DailyRecord } from '../models/daily-record.model';
 import { DEFAULT_SLEEP_QUALITY, SLEEP_QUALITY_OPTIONS } from '../models/sleep-quality';
 
 @Injectable({ providedIn: 'root' })
@@ -42,11 +42,11 @@ export class SampleDataService {
         { time: this.shiftTime(mealTimes.dinner, -5) },
       ],
       diaryEntries: [
-        { time: mealTimes.breakfast, description: 'Reggeli' },
-        { time: mealTimes.snackMorning, description: 'Tízórai' },
-        { time: mealTimes.lunch, description: 'Ebéd' },
-        { time: mealTimes.snackAfternoon, description: 'Uzsonna' },
-        { time: mealTimes.dinner, description: 'Vacsora' },
+        { time: mealTimes.breakfast, description: 'Reggeli', type: DEFAULT_DIARY_ENTRY_TYPE },
+        { time: mealTimes.snackMorning, description: 'Tízórai', type: DEFAULT_DIARY_ENTRY_TYPE },
+        { time: mealTimes.lunch, description: 'Ebéd', type: DEFAULT_DIARY_ENTRY_TYPE },
+        { time: mealTimes.snackAfternoon, description: 'Uzsonna', type: DEFAULT_DIARY_ENTRY_TYPE },
+        { time: mealTimes.dinner, description: 'Vacsora', type: DEFAULT_DIARY_ENTRY_TYPE },
       ],
       medicines: [
         { time: '07:00', description: 'Gyógyszer' },

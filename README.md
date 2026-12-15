@@ -9,13 +9,15 @@ UTF-8 CSV or text `File`, or call `service.parseText(text)` for an already-read
 string. Both return daily records in file order; `parseFile` returns a promise.
 The file has no header and each row contains six semicolon-separated fields:
 date (`YYYY-MM-DD`), blood glucose entries (`H:mm-meal-mealRelation-value`), insulin times
-(`H:mm`), meals (`H:mm-carbohydrates description`, or `H:mm--description`
-when carbohydrates are unspecified), medicines (`H:mm description`), and alvás (`ébredés-lefekvés-minőség`, például `5:00-19:10-1`).
+(`H:mm`), diary entries (`H:mm description`, or `H:mm-type description` where
+`type` is `1` for meal and `2` for activity), medicines (`H:mm description`),
+and alvás (`ébredés-lefekvés-minőség`, például `5:00-19:10-1`).
+If the diary entry type is omitted, it defaults to meal (`1`).
 A minőség mező opcionális (`0` = Alacsony, `1` = Közepes, `2` = Magas); hiányában Közepes az alapérték.
 The medicines and alvás fields may be empty; older four-field and five-field rows are also supported. Multiple entries in a
 field are separated by `|`; an empty field represents an empty list. Standard
 CSV quoting can be used when a field contains a semicolon. Decimal values may
-use a period or comma. An exported meal or medicine entry beginning with `!`
+use a period or comma. An exported diary or medicine entry beginning with `!`
 uses `\|` for a literal `|` and `\\` for a literal backslash in its description;
 unmarked entries retain their original backslashes. The measurement's meal and meal relation may be empty
 (for example, `09:00---7.2`). Invalid CSV or records throw an error; file read errors
@@ -76,7 +78,9 @@ range. The generated PDF always includes the simplified table view; the
 included. Optional sections are included in this order: comparison chart,
 table, TIR chart, then day-by-day **Napló**. The **Részletes napló** section
 contains glucose measurements too, colored consistently with the existing daily
-PDF output.
+PDF output. Az aktivitás típusú naplóbejegyzések itt is `#5b2bb5` színnel
+jelennek meg, és a napló sorok a bejegyzés szövegét mutatják `Naplóbejegyzés:`
+előtag nélkül.
 
 The pie chart button opens **Cél tartományban eltöltött idő (Time in Range - TIR)**.
 It reports the percentage of glucose measurements in the filtered records
@@ -104,6 +108,8 @@ dialog uses local date and time and can be closed without saving. A külön
 **Alvás dokumentálása** opcióval ugyanitt rögzíthető egy `Ébredés` vagy
 `Lefekvés` időpont is. `Ébredés` esetén az alvásminőség is rögzíthető
 (Alacsony/Közepes/Magas, alapértelmezés: Közepes).
+`Naplóbejegyzés rögzítése` esetén a naplótípus külön választható:
+`Étkezés` vagy `Aktivitás`.
 Selecting bedtime sets the meal relation to "Kihagy" and disables it. For
 other meals, the relation can be "Előtte" or "Utána"; changing from bedtime
 to another meal selects "Előtte". Meals, medicines and insulin
@@ -111,9 +117,10 @@ administrations are displayed together in chronological order in the
 "Napló" column; medicine descriptions are prefixed with "Gyógyszer: ".
 Az alvás mező két külön naplóbejegyzésként jelenik meg: `xx:xx Ébredés` és
 `xx:xx Lefekvés`; az Ébredés bejegyzésnél zárójelben látszik az alvásminőség.
-In **Nap rögzítése**, setting a diary row to **Gyógyszer?** can auto-fill the
-description from **Beállítások**. The default medicine text is empty and is
-persisted in browser local storage.
+In **Nap rögzítése**, each diary row has a **Típus** selector with
+**Étkezés / Aktivitás / Gyógyszer**. Choosing **Gyógyszer** can auto-fill the
+description from **Beállítások** when it is still empty. The default medicine
+text is empty and is persisted in browser local storage.
 The history column is 450 pixels wide. When a row has more than two history
 entries, it initially shows the first two; use **Továbbiak megjelenítése**
 and **Összecsukás** to expand or collapse that row.
@@ -125,8 +132,10 @@ Click a glucose measurement in the table to edit its level and time, delete
 it, or close the dialog without changing it.
 Click an insulin administration to open a confirmation dialog and delete it,
 or close the dialog without deleting it.
-Click a meal to edit its time and description, delete it, or close the dialog
-without changing it. Editing a meal preserves its recorded carbohydrates.
+Click a meal to edit its time, description and diary type (`Étkezés` vagy
+`Aktivitás`), delete it, or close the dialog without changing it.
+`Aktivitás` típus esetén a Napló oszlopban a bejegyzés `#5b2bb5` színnel
+jelenik meg.
 Medicines can likewise be edited or deleted by clicking them in the table.
 Az alvás (`Ébredés`/`Lefekvés`) bejegyzések is szerkeszthetők kattintással:
 időpont módosítható, az eseménytípus váltható, törölhetők, és Ébredésnél az

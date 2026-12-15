@@ -1,3 +1,5 @@
+@use './app/components/shared/dialog-shared' as dialog;
+
 :root {
   --color-text: #000;
   --color-body-background: #f7f9fb;
@@ -231,23 +233,7 @@ dialog h3 {
   color: var(--color-dialog-title);
 }
 
-.confirm-dialog {
-  border-radius: 0.95rem;
-  box-shadow: 0 14px 36px var(--color-confirm-dialog-shadow);
-  max-width: 38rem;
-  padding: 1.1rem 1.35rem 1.25rem;
-}
-
-.confirm-dialog h3 {
-  margin: 0;
-}
-
-.confirm-dialog p {
-  border-top: 1px solid var(--color-confirm-dialog-divider);
-  color: var(--color-confirm-dialog-text);
-  margin: 0;
-  padding-top: 1rem;
-}
+@include dialog.confirm-dialog-surface();
 
 .confirm-checkbox {
   align-items: center;
@@ -264,27 +250,7 @@ dialog h3 {
   width: 1rem;
 }
 
-.settings-dialog {
-  border-radius: 0.95rem;
-  box-shadow: 0 14px 36px var(--color-confirm-dialog-shadow);
-  max-width: 38rem;
-  padding: 1.1rem 1.35rem 1.25rem;
-}
-
-.settings-dialog .settings-fields {
-  border-top: 1px solid var(--color-confirm-dialog-divider);
-  gap: 0.55rem;
-  margin: 0;
-  padding-top: 1rem;
-}
-
-.settings-dialog .settings-fields label {
-  color: var(--color-confirm-dialog-text);
-}
-
-.settings-dialog .settings-fields input {
-  border-color: var(--color-confirm-dialog-divider);
-}
+@include dialog.settings-dialog-surface();
 
 .advice-tip-box {
   align-items: flex-start;

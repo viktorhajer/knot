@@ -9,10 +9,13 @@
 @include dialog.dialog-error();
 
 dialog {
-  display: flex;
-  flex-direction: column;
   max-height: calc(100dvh - 2rem);
   overflow: hidden;
+}
+
+dialog[open] {
+  display: flex;
+  flex-direction: column;
 }
 
 .dialog-header {

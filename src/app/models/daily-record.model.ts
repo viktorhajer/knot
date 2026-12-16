@@ -38,6 +38,7 @@ export interface DailyRecord {
   /** Calendar date in YYYY-MM-DD format. */
   date: string;
   needleReplaced: boolean;
+  insulinReplaced: boolean;
   bloodGlucoseMeasurements: BloodGlucoseMeasurement[];
   insulinAdministrations: InsulinAdministration[];
   diaryEntries: DiaryEntry[];
@@ -100,4 +101,5 @@ export interface SleepChange {
 export interface NeedleReplacementChange {
   record: DailyRecord;
   needleReplaced: boolean;
+  insulinReplaced: boolean;
 }

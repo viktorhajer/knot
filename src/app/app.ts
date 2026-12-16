@@ -10,6 +10,7 @@ import { CreateDayDialogComponent } from './components/create-day-dialog/create-
 import { OverviewDashboardComponent } from './components/overview-dashboard/overview-dashboard.component';
 import { AdviceTipsService } from './services/advice-tips.service';
 import { DEFAULT_SLEEP_QUALITY, normalizeSleepQuality } from './models/sleep-quality';
+import { DEFAULT_OVERVIEW_MODULES, OverviewModules } from './models/overview-modules.model';
 import {
   DEFAULT_DATE_FILTER_LAST_DAYS,
   DEFAULT_MEDICINE_DIARY_DESCRIPTION,
@@ -40,6 +41,7 @@ export class App implements OnDestroy {
   private static readonly DEFAULT_DATE_FILTER_LAST_DAYS_STORAGE_KEY = 'defaultDateFilterLastDays';
   private static readonly DEFAULT_WAKE_UP_TIME_STORAGE_KEY = 'defaultWakeUpTime';
   private static readonly DEFAULT_BED_TIME_STORAGE_KEY = 'defaultBedTime';
+  private static readonly OVERVIEW_MODULES_STORAGE_KEY = 'overviewModules';
   private readonly csvService = inject(DailyRecordCsvService);
   private readonly sampleDataService = inject(SampleDataService);
   private readonly adviceTipsService = inject(AdviceTipsService);
@@ -56,6 +58,7 @@ export class App implements OnDestroy {
   protected readonly defaultMedicineDiaryDescription = signal(DEFAULT_MEDICINE_DIARY_DESCRIPTION);
   protected readonly defaultWakeUpTime = signal('');
   protected readonly defaultBedTime = signal('');
+  protected readonly overviewModules = signal<OverviewModules>(DEFAULT_OVERVIEW_MODULES);
   protected readonly tirLowerBound = signal(DEFAULT_TIR_LOWER_BOUND);
   protected readonly tirUpperBound = signal(DEFAULT_TIR_UPPER_BOUND);
   protected readonly needleReplacementWarningDays = signal(DEFAULT_NEEDLE_REPLACEMENT_WARNING_DAYS);
@@ -187,9 +190,11 @@ export class App implements OnDestroy {
         return [...records, record];
       }
       const existing = records[index];
+      const insulinReplaced = existing.insulinReplaced || record.insulinReplaced;
       const updated: DailyRecord = {
         ...existing,
-        needleReplaced: existing.needleReplaced || record.needleReplaced,
+        needleReplaced: existing.needleReplaced || record.needleReplaced || insulinReplaced,
+        insulinReplaced,
         bloodGlucoseMeasurements: [...existing.bloodGlucoseMeasurements, ...record.bloodGlucoseMeasurements],
         insulinAdministrations: [...existing.insulinAdministrations, ...record.insulinAdministrations],
         diaryEntries: [...existing.diaryEntries, ...record.diaryEntries],
@@ -271,7 +276,11 @@ export class App implements OnDestroy {
       this.error.set('A naplózott nap már nem található, a tűcsere jelölés nem módosult.');
       return;
     }
-    this.replaceRecord(records, recordIndex, { ...change.record, needleReplaced: change.needleReplaced }, false);
+    this.replaceRecord(records, recordIndex, {
+      ...change.record,
+      needleReplaced: change.needleReplaced || change.insulinReplaced,
+      insulinReplaced: change.insulinReplaced,
+    }, false);
   }
 
   protected changeSleep(change: SleepChange): void {
@@ -337,6 +346,7 @@ export class App implements OnDestroy {
     defaultDateFilterLastDaysValue: string,
     defaultWakeUpTimeValue: string,
     defaultBedTimeValue: string,
+    overviewModules: OverviewModules,
   ): void {
     this.settingsError.set('');
     const days = Number(daysValue);
@@ -373,6 +383,7 @@ export class App implements OnDestroy {
     this.defaultDateFilterLastDays.set(defaultDateFilterLastDays);
     this.defaultWakeUpTime.set(defaultWakeUpTime);
     this.defaultBedTime.set(defaultBedTime);
+    this.overviewModules.set(overviewModules);
     localStorage.setItem(App.NEEDLE_WARNING_DAYS_STORAGE_KEY, String(days));
     localStorage.setItem(App.NEEDLE_WARNING_ADMINISTRATIONS_STORAGE_KEY, String(administrations));
     localStorage.setItem(App.TIR_LOWER_BOUND_STORAGE_KEY, String(tirLower));
@@ -381,6 +392,7 @@ export class App implements OnDestroy {
     localStorage.setItem(App.DEFAULT_DATE_FILTER_LAST_DAYS_STORAGE_KEY, String(defaultDateFilterLastDays));
     localStorage.setItem(App.DEFAULT_WAKE_UP_TIME_STORAGE_KEY, defaultWakeUpTime);
     localStorage.setItem(App.DEFAULT_BED_TIME_STORAGE_KEY, defaultBedTime);
+    localStorage.setItem(App.OVERVIEW_MODULES_STORAGE_KEY, JSON.stringify(overviewModules));
     this.dateFrom.set(this.startOfLastDays(defaultDateFilterLastDays));
     this.dateTo.set(this.todayDate());
     this.settingsDialog().nativeElement.close();
@@ -389,7 +401,7 @@ export class App implements OnDestroy {
   private replaceRecord(records: DailyRecord[], index: number, record: DailyRecord, deleted: boolean): void {
     const updated = [...records];
     if (deleted && !record.bloodGlucoseMeasurements.length && !record.insulinAdministrations.length &&
-        !record.diaryEntries.length && !record.medicines.length && !record.needleReplaced && !this.hasSleep(record.sleep)) {
+        !record.diaryEntries.length && !record.medicines.length && !record.needleReplaced && !record.insulinReplaced && !this.hasSleep(record.sleep)) {
       updated.splice(index, 1);
     } else {
       updated[index] = record;
@@ -590,6 +602,7 @@ export class App implements OnDestroy {
     const defaultBedTime = this.readStoredString(App.DEFAULT_BED_TIME_STORAGE_KEY, '');
     this.defaultWakeUpTime.set(this.isValidTime(defaultWakeUpTime) ? defaultWakeUpTime : '');
     this.defaultBedTime.set(this.isValidTime(defaultBedTime) ? defaultBedTime : '');
+    this.overviewModules.set(this.readStoredOverviewModules());
     this.dateFrom.set(this.startOfLastDays(defaultDateFilterLastDays));
     this.dateTo.set(this.todayDate());
   }
@@ -626,6 +639,31 @@ export class App implements OnDestroy {
   private readStoredString(storageKey: string, fallback: string): string {
     const stored = localStorage.getItem(storageKey);
     return stored === null ? fallback : stored.trim();
+  }
+
+  private readStoredOverviewModules(): OverviewModules {
+    const stored = localStorage.getItem(App.OVERVIEW_MODULES_STORAGE_KEY);
+    if (!stored) {
+      return { ...DEFAULT_OVERVIEW_MODULES };
+    }
+
+    try {
+      const parsed = JSON.parse(stored) as Partial<OverviewModules>;
+      return {
+        warnings: typeof parsed.warnings === 'boolean' ? parsed.warnings : DEFAULT_OVERVIEW_MODULES.warnings,
+        variability: typeof parsed.variability === 'boolean' ? parsed.variability : DEFAULT_OVERVIEW_MODULES.variability,
+        estimatedHbA1c: typeof parsed.estimatedHbA1c === 'boolean' ? parsed.estimatedHbA1c : DEFAULT_OVERVIEW_MODULES.estimatedHbA1c,
+        tir: typeof parsed.tir === 'boolean' ? parsed.tir : DEFAULT_OVERVIEW_MODULES.tir,
+        sleepCorrelation: typeof parsed.sleepCorrelation === 'boolean' ? parsed.sleepCorrelation : DEFAULT_OVERVIEW_MODULES.sleepCorrelation,
+        glucoseCurves: typeof parsed.glucoseCurves === 'boolean' ? parsed.glucoseCurves : DEFAULT_OVERVIEW_MODULES.glucoseCurves,
+        mealPattern: typeof parsed.mealPattern === 'boolean' ? parsed.mealPattern : DEFAULT_OVERVIEW_MODULES.mealPattern,
+        postprandialJump: typeof parsed.postprandialJump === 'boolean' ? parsed.postprandialJump : DEFAULT_OVERVIEW_MODULES.postprandialJump,
+        dailyTrend: typeof parsed.dailyTrend === 'boolean' ? parsed.dailyTrend : DEFAULT_OVERVIEW_MODULES.dailyTrend,
+        weeklyTrend: typeof parsed.weeklyTrend === 'boolean' ? parsed.weeklyTrend : DEFAULT_OVERVIEW_MODULES.weeklyTrend,
+      };
+    } catch {
+      return { ...DEFAULT_OVERVIEW_MODULES };
+    }
   }
 
   private dateString(date: Date): string {

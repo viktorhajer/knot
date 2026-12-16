@@ -193,6 +193,10 @@ tbody tr:nth-child(even) {
   height: 1em;
 }
 
+.needle-indicator-insulin {
+  color: var(--color-glucose-high);
+}
+
 .needle-toggle {
   border: 0;
   border-radius: 0.3rem;

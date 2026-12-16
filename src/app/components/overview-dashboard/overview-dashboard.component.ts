@@ -11,6 +11,7 @@ import { glucoseAxisBounds } from '../glucose-risk-zones/glucose-axis';
 import { GlucoseRiskZonesComponent } from '../glucose-risk-zones/glucose-risk-zones.component';
 import { ComparisonDay, comparisonDays, timeInHours } from '../glucose-compare-dialog/glucose-comparison';
 import { TimeInRangeResult, timeInRange } from '../time-in-range-dialog/time-in-range';
+import { DEFAULT_OVERVIEW_MODULES, OverviewModules } from '../../models/overview-modules.model';
 
 Chart.register(LineController, LineElement, LinearScale, CategoryScale, PointElement, PieController, ArcElement, BarController, BarElement, Tooltip);
 
@@ -102,6 +103,7 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
   @Input() tirLowerBound = DEFAULT_TIR_LOWER_BOUND;
   @Input() tirUpperBound = DEFAULT_TIR_UPPER_BOUND;
   @Input() warnings: OverviewWarningItem[] = [];
+  @Input() visibleModules: OverviewModules = DEFAULT_OVERVIEW_MODULES;
 
   @ViewChild('compareCanvas') private compareCanvas?: ElementRef<HTMLCanvasElement>;
   @ViewChild('tirCanvas') private tirCanvas?: ElementRef<HTMLCanvasElement>;
@@ -120,6 +122,7 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
   private compareActiveDatasetIndex: number | null = null;
   private dailyTrendActiveMetricKey: WeeklyTrendMetricKey | null = null;
   private viewReady = false;
+  private deferredRefreshTimeoutId: ReturnType<typeof setTimeout> | null = null;
 
   protected resolvedDateFrom = '';
   protected resolvedDateTo = '';
@@ -259,23 +262,20 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
     if (!this.viewReady) {
       return;
     }
-    this.refreshCompareChart();
-    this.refreshTirChart();
-    this.refreshDailyTrendChart();
-    this.refreshSleepCorrelationChart();
-    this.refreshWeeklyTrendChart();
+    this.refreshAllCharts();
+    this.scheduleDeferredRefresh();
   }
 
   ngAfterViewInit(): void {
     this.viewReady = true;
-    this.refreshCompareChart();
-    this.refreshTirChart();
-    this.refreshDailyTrendChart();
-    this.refreshSleepCorrelationChart();
-    this.refreshWeeklyTrendChart();
+    this.refreshAllCharts();
   }
 
   ngOnDestroy(): void {
+    if (this.deferredRefreshTimeoutId !== null) {
+      clearTimeout(this.deferredRefreshTimeoutId);
+      this.deferredRefreshTimeoutId = null;
+    }
     this.compareChart?.destroy();
     this.tirChart?.destroy();
     this.dailyTrendChart?.destroy();
@@ -1139,5 +1139,26 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
         plugins: { legend: { display: false } },
       },
     });
+  }
+
+  private refreshAllCharts(): void {
+    this.refreshCompareChart();
+    this.refreshTirChart();
+    this.refreshDailyTrendChart();
+    this.refreshSleepCorrelationChart();
+    this.refreshWeeklyTrendChart();
+  }
+
+  private scheduleDeferredRefresh(): void {
+    if (this.deferredRefreshTimeoutId !== null) {
+      clearTimeout(this.deferredRefreshTimeoutId);
+    }
+    this.deferredRefreshTimeoutId = setTimeout(() => {
+      this.deferredRefreshTimeoutId = null;
+      if (!this.viewReady) {
+        return;
+      }
+      this.refreshAllCharts();
+    }, 0);
   }
 }

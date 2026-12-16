@@ -21,9 +21,9 @@
         <tr>
           <td class="date">
             <div class="date-content">
-              <button type="button" class="date-button" [attr.aria-label]="'Vércukorszint alakulása: ' + row.date + (row.needleReplaced ? ', tűcsere történt' : '')" (click)="chartDialog.open(row.date, records())">{{ row.date }} ({{ row.weekday }})</button>
-              <button type="button" class="needle-toggle" [class.needle-toggle-off]="!row.needleReplaced" [attr.aria-pressed]="row.needleReplaced" [attr.aria-label]="row.needleReplaced ? 'Tűcsere jelölés kikapcsolása' : 'Tűcsere jelölése'" [title]="row.needleReplaced ? 'Tűcsere történt' : 'Tűcsere nem történt'" (click)="toggleNeedleReplacement(row.record)">
-                <span class="needle-indicator" role="img" [attr.aria-label]="row.needleReplaced ? 'Tűcsere történt' : 'Tűcsere nem történt'"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2v6h-6" /><path d="M3 22v-6h6" /><path d="M21 8a9 9 0 0 0-15-3.36L3 8" /><path d="M3 16a9 9 0 0 0 15 3.36L21 16" /></svg></span>
+              <button type="button" class="date-button" [attr.aria-label]="'Vércukorszint alakulása: ' + row.date + (row.needleReplaced || row.insulinReplaced ? ', ' + needleStateDescription(row.record).toLowerCase() : '')" (click)="chartDialog.open(row.date, records())">{{ row.date }} ({{ row.weekday }})</button>
+              <button type="button" class="needle-toggle" [class.needle-toggle-off]="!row.needleReplaced && !row.insulinReplaced" [attr.aria-pressed]="row.needleReplaced || row.insulinReplaced" [attr.aria-label]="needleToggleLabel(row.record)" [title]="needleStateDescription(row.record)" (click)="toggleNeedleReplacement(row.record)">
+                <span class="needle-indicator" [class.needle-indicator-insulin]="row.insulinReplaced" role="img" [attr.aria-label]="needleStateDescription(row.record)"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2v6h-6" /><path d="M3 22v-6h6" /><path d="M21 8a9 9 0 0 0-15-3.36L3 8" /><path d="M3 16a9 9 0 0 0 15 3.36L21 16" /></svg></span>
               </button>
             </div>
           </td>

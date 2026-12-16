@@ -28,7 +28,7 @@ export class DailyRecordCsvService {
     const escape = (value: string) => value.replace(/\\/g, '\\\\').replace(/\|/g, '\\|');
     const prefix = (description: string) => /[\\|]/.test(description) ? '!' : '';
     return unparse(records.map((record) => [
-      `${record.date}${record.needleReplaced ? 'x' : ''}`,
+      `${record.date}${record.insulinReplaced ? 'y' : record.needleReplaced ? 'x' : ''}`,
       record.bloodGlucoseMeasurements.map((measurement) =>
         `${measurement.time}-${measurement.meal}-${measurement.mealRelation}-${measurement.glucoseLevel}`,
       ).join('|'),
@@ -59,13 +59,15 @@ export class DailyRecordCsvService {
       }
 
       const rawDate = row[0].trim();
-      const needleReplaced = rawDate.endsWith('x');
+      const insulinReplaced = rawDate.endsWith('y');
+      const needleReplaced = insulinReplaced || rawDate.endsWith('x');
       const date = needleReplaced ? rawDate.slice(0, -1).trimEnd() : rawDate;
       this.validateDate(date, rowNumber);
 
       return {
         date,
         needleReplaced,
+        insulinReplaced,
         bloodGlucoseMeasurements: this.parseEntries(row[1], rowNumber, 'blood glucose', (entry) =>
           this.parseBloodGlucose(entry, rowNumber),
         ),

@@ -44,6 +44,7 @@ export class CreateDayDialogComponent {
   protected sleepQuality: SleepQuality = DEFAULT_SLEEP_QUALITY;
   protected bedTime = '';
   protected needleReplaced = false;
+  protected insulinReplaced = false;
   protected glucoseFields: GlucoseField[] = [];
   protected insulinTimes = ['', '', '', ''];
   protected diaryRows: DiaryRow[] = [];
@@ -59,6 +60,7 @@ export class CreateDayDialogComponent {
     this.sleepQuality = DEFAULT_SLEEP_QUALITY;
     this.bedTime = this.normalize(this.defaultBedTime());
     this.needleReplaced = false;
+    this.insulinReplaced = false;
     this.glucoseFields = MEASUREMENT_COLUMNS.map((column) => ({
       title: column.title,
       meal: column.meal,
@@ -75,6 +77,7 @@ export class CreateDayDialogComponent {
       sleepQuality: this.sleepQuality,
       bedTime: this.bedTime,
       needleReplaced: false,
+      insulinReplaced: false,
     });
     this.changeDetector.detectChanges();
     this.dialog().nativeElement.showModal();
@@ -98,7 +101,10 @@ export class CreateDayDialogComponent {
   }
 
   protected addDiaryRow(): void {
+    const newIndex = this.diaryRows.length;
     this.diaryRows = [...this.diaryRows, { time: '', description: '', entryType: 'meal' }];
+    this.changeDetector.detectChanges();
+    this.focusDiaryTimeInput(newIndex);
   }
 
   protected onDiaryTypeChange(index: number, entryType: DiaryRow['entryType']): void {
@@ -109,6 +115,13 @@ export class CreateDayDialogComponent {
     row.entryType = entryType;
     if (entryType === 'medicine' && !this.normalize(row.description)) {
       row.description = this.normalize(this.defaultMedicineDiaryDescription());
+    }
+  }
+
+  protected onInsulinReplacementChange(checked: boolean): void {
+    this.insulinReplaced = checked;
+    if (checked) {
+      this.needleReplaced = true;
     }
   }
 
@@ -183,7 +196,8 @@ export class CreateDayDialogComponent {
 
     this.created.emit({
       date: this.date,
-      needleReplaced: this.needleReplaced,
+      needleReplaced: this.needleReplaced || this.insulinReplaced,
+      insulinReplaced: this.insulinReplaced,
       bloodGlucoseMeasurements,
       insulinAdministrations,
       diaryEntries,
@@ -204,7 +218,7 @@ export class CreateDayDialogComponent {
   }
 
   private hasAnyEnteredData(): boolean {
-    return this.needleReplaced || !!this.normalize(this.wakeUpTime) || !!this.normalize(this.bedTime) ||
+    return this.needleReplaced || this.insulinReplaced || !!this.normalize(this.wakeUpTime) || !!this.normalize(this.bedTime) ||
       this.glucoseFields.some((field) => this.normalize(field.time) || field.glucoseLevel !== null) ||
       this.insulinTimes.some((time) => this.normalize(time)) ||
       this.diaryRows.some((row) => this.normalize(row.time) || this.normalize(row.description) || row.entryType !== 'meal');
@@ -227,5 +241,36 @@ export class CreateDayDialogComponent {
       const hasDescription = !!this.normalize(row.description);
       return hasTime !== hasDescription;
     });
+  }
+
+  private focusDiaryTimeInput(index: number): void {
+    this.focusDiaryTimeInputWithRetry(index, 0);
+  }
+
+  private focusDiaryTimeInputWithRetry(index: number, attempt: number): void {
+    setTimeout(() => {
+      const timeInput = this.dialog().nativeElement
+        .querySelector<HTMLInputElement>(`#diary-time-${index}`);
+      if (!timeInput) {
+        if (attempt < 5) {
+          this.focusDiaryTimeInputWithRetry(index, attempt + 1);
+        }
+        return;
+      }
+
+      const row = timeInput.closest<HTMLElement>('.diary-row');
+      const scrollContainer = this.dialog().nativeElement.querySelector<HTMLElement>('.form-scroll');
+      if (scrollContainer) {
+        scrollContainer.scrollTop = scrollContainer.scrollHeight;
+      } else if (row) {
+        row.scrollIntoView(false);
+      }
+
+      try {
+        timeInput.focus({ preventScroll: true });
+      } catch {
+        timeInput.focus();
+      }
+    }, 0);
   }
 }

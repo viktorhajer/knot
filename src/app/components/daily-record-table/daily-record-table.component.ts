@@ -87,7 +87,32 @@ export class DailyRecordTableComponent {
   }
 
   protected toggleNeedleReplacement(record: DailyRecord): void {
-    this.needleReplacementChanged.emit({ record, needleReplaced: !record.needleReplaced });
+    if (!record.needleReplaced) {
+      this.needleReplacementChanged.emit({ record, needleReplaced: true, insulinReplaced: false });
+      return;
+    }
+    if (!record.insulinReplaced) {
+      this.needleReplacementChanged.emit({ record, needleReplaced: true, insulinReplaced: true });
+      return;
+    }
+    this.needleReplacementChanged.emit({ record, needleReplaced: false, insulinReplaced: false });
+  }
+
+  protected needleStateDescription(record: DailyRecord): string {
+    if (record.insulinReplaced) {
+      return 'Inzulinpatron csere történt';
+    }
+    return record.needleReplaced ? 'Tűcsere történt' : 'Tűcsere nem történt';
+  }
+
+  protected needleToggleLabel(record: DailyRecord): string {
+    if (!record.needleReplaced) {
+      return 'Tűcsere jelölése';
+    }
+    if (!record.insulinReplaced) {
+      return 'Inzulinpatron csere jelölése';
+    }
+    return 'Tűcsere és inzulinpatron csere jelölés kikapcsolása';
   }
 
   protected readonly rows = computed(() =>

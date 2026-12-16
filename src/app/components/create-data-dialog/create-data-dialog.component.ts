@@ -119,6 +119,7 @@ export class CreateDataDialogComponent {
     const record: DailyRecord = {
       date: this.date,
       needleReplaced: false,
+      insulinReplaced: false,
       bloodGlucoseMeasurements: [],
       insulinAdministrations: [],
       diaryEntries: [],

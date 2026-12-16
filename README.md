@@ -12,6 +12,8 @@ date (`YYYY-MM-DD`), blood glucose entries (`H:mm-meal-mealRelation-value`), ins
 (`H:mm`), diary entries (`H:mm description`, or `H:mm-type description` where
 `type` is `1` for meal and `2` for activity), medicines (`H:mm description`),
 and alvás (`ébredés-lefekvés-minőség`, például `5:00-19:10-1`).
+The date field may end with a replacement marker: `x` means **tűcsere történt**,
+`y` means **inzulinpatron csere történt** (and therefore tűcsere too).
 If the diary entry type is omitted, it defaults to meal (`1`).
 A minőség mező opcionális (`0` = Alacsony, `1` = Közepes, `2` = Magas); hiányában Közepes az alapérték.
 The medicines and alvás fields may be empty; older four-field and five-field rows are also supported. Multiple entries in a
@@ -101,6 +103,8 @@ The default filter range is the last 5 days and can be changed in
 Az **Ébredés** és **Lefekvés** alapértelmezett időpontjai is beállíthatók itt;
 ezekkel indul a **Nap rögzítése** ablak két alvás mezője, és a **Rögzítés**
 ablakban az alvás eseménytípus választásakor az időpont.
+Ugyanitt a **Modul beállítások** részen az Áttekintő widgetjei külön ki- és
+bekapcsolhatók; a választás szintén local storage-ba mentődik.
 Use **Add data** to add a glucose measurement, insulin administration, or
 meal or medicine manually. New entries are added to an existing record for the selected
 date, or create a new record. Manual meals do not specify carbohydrates. The

@@ -31,8 +31,12 @@
         </div>
         <div class="date-row-extra">
           <label class="checkbox-label" for="needle-replaced">
-            <input id="needle-replaced" name="needleReplaced" type="checkbox" [(ngModel)]="needleReplaced" />
-            Volt tűcsere
+            <input id="needle-replaced" name="needleReplaced" type="checkbox" [(ngModel)]="needleReplaced" [disabled]="insulinReplaced" />
+            Tűcsere történt
+          </label>
+          <label class="checkbox-label" for="insulin-replaced">
+            <input id="insulin-replaced" name="insulinReplaced" type="checkbox" [(ngModel)]="insulinReplaced" (ngModelChange)="onInsulinReplacementChange($event)" />
+            Inzulinpatron csere történt
           </label>
         </div>
       </section>

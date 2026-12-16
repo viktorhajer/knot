@@ -27,6 +27,7 @@ export class SampleDataService {
     return {
       date,
       needleReplaced: false,
+      insulinReplaced: false,
       bloodGlucoseMeasurements: [
         { time: this.shiftTime(mealTimes.breakfast, -10), meal: 'r', mealRelation: 'AC', glucoseLevel: this.randomGlucose(4.5, 8.5) },
         { time: this.shiftTime(mealTimes.breakfast, 75), meal: 'r', mealRelation: 'PC', glucoseLevel: this.randomGlucose(5.5, 10.5) },

@@ -208,34 +208,84 @@
       <button type="button" autofocus (click)="clearAllDialog.close()">Mégse</button>
     </div>
   </dialog>
-  <dialog #settingsDialog class="settings-dialog" aria-labelledby="settings-title">
+  <dialog #settingsDialog class="settings-dialog" aria-labelledby="settings-title" style="max-width: 58rem;">
     <div class="dialog-header">
       <h2 id="settings-title">Beállítások</h2>
       <button class="close-icon" type="button" aria-label="Bezárás" (click)="closeSettingsDialog()">&#215;</button>
     </div>
-    <div class="settings-fields">
-      <label for="default-date-filter-last-days">Alapértelmezett dátumszűrő (utolsó ennyi nap)</label>
-      <input id="default-date-filter-last-days" #defaultDateFilterLastDaysInput type="number" min="1" step="1" [value]="defaultDateFilterLastDays()" />
-      <label for="needle-warning-days">Inzulinos toll tűcsere korlát (nap)</label>
-      <input id="needle-warning-days" #needleWarningDaysInput type="number" min="1" step="1" [value]="needleReplacementWarningDays()" />
-      <label for="needle-warning-administrations">Inzulinos toll tűcsere korlát (alkalom)</label>
-      <input id="needle-warning-administrations" #needleWarningAdministrationsInput type="number" min="1" step="1" [value]="needleReplacementWarningAdministrations()" />
-      <label for="tir-lower-bound">Vércukorszint céltartomány alsó határ (mmol/L)</label>
-      <input id="tir-lower-bound" #tirLowerBoundInput type="number" min="0" step="any" [value]="tirLowerBound()" />
-      <label for="tir-upper-bound">Vércukorszint céltartomány felső határ (mmol/L)</label>
-      <input id="tir-upper-bound" #tirUpperBoundInput type="number" min="0" step="any" [value]="tirUpperBound()" />
-      <label for="default-medicine-diary-description">Alapgyógyszer megnevezés és mennyiség</label>
-      <input id="default-medicine-diary-description" #defaultMedicineDiaryDescriptionInput type="text" [value]="defaultMedicineDiaryDescription()" />
-      <label for="default-wake-up-time">Alapértelmezett Ébredés időpont</label>
-      <input id="default-wake-up-time" #defaultWakeUpTimeInput type="time" [value]="defaultWakeUpTime()" />
-      <label for="default-bed-time">Alapértelmezett Lefekvés időpont</label>
-      <input id="default-bed-time" #defaultBedTimeInput type="time" [value]="defaultBedTime()" />
+    <div class="settings-layout" style="display: grid; gap: 0.9rem; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));">
+      <fieldset style="border: 1px solid var(--color-confirm-dialog-divider); border-radius: 0.5rem; margin: 0; padding: 0.9rem;">
+        <legend style="color: var(--color-dialog-title); padding: 0 0.25rem;">Általános beállítások</legend>
+        <div class="settings-fields">
+          <label for="default-date-filter-last-days">Alapértelmezett dátumszűrő (utolsó ennyi nap)</label>
+          <input id="default-date-filter-last-days" #defaultDateFilterLastDaysInput type="number" min="1" step="1" [value]="defaultDateFilterLastDays()" />
+          <label for="needle-warning-days">Inzulinos toll tűcsere korlát (nap)</label>
+          <input id="needle-warning-days" #needleWarningDaysInput type="number" min="1" step="1" [value]="needleReplacementWarningDays()" />
+          <label for="needle-warning-administrations">Inzulinos toll tűcsere korlát (alkalom)</label>
+          <input id="needle-warning-administrations" #needleWarningAdministrationsInput type="number" min="1" step="1" [value]="needleReplacementWarningAdministrations()" />
+          <label for="tir-lower-bound">Vércukorszint céltartomány alsó határ (mmol/L)</label>
+          <input id="tir-lower-bound" #tirLowerBoundInput type="number" min="0" step="any" [value]="tirLowerBound()" />
+          <label for="tir-upper-bound">Vércukorszint céltartomány felső határ (mmol/L)</label>
+          <input id="tir-upper-bound" #tirUpperBoundInput type="number" min="0" step="any" [value]="tirUpperBound()" />
+          <label for="default-medicine-diary-description">Alapgyógyszer megnevezés és mennyiség</label>
+          <input id="default-medicine-diary-description" #defaultMedicineDiaryDescriptionInput type="text" [value]="defaultMedicineDiaryDescription()" />
+          <label for="default-wake-up-time">Alapértelmezett Ébredés időpont</label>
+          <input id="default-wake-up-time" #defaultWakeUpTimeInput type="time" [value]="defaultWakeUpTime()" />
+          <label for="default-bed-time">Alapértelmezett Lefekvés időpont</label>
+          <input id="default-bed-time" #defaultBedTimeInput type="time" [value]="defaultBedTime()" />
+        </div>
+      </fieldset>
+      <fieldset style="border: 1px solid var(--color-confirm-dialog-divider); border-radius: 0.5rem; margin: 0; padding: 0.9rem;">
+        <legend style="color: var(--color-dialog-title); padding: 0 0.25rem;">Modul beállítások</legend>
+        <div class="module-fields" style="display: flex; flex-direction: column; align-items: flex-start;">
+          <label class="confirm-checkbox" for="module-warnings">
+            <input id="module-warnings" #moduleWarningsInput type="checkbox" [checked]="overviewModules().warnings" />
+            Figyelmeztetések
+          </label>
+          <label class="confirm-checkbox" for="module-variability">
+            <input id="module-variability" #moduleVariabilityInput type="checkbox" [checked]="overviewModules().variability" />
+            Ingadozás
+          </label>
+          <label class="confirm-checkbox" for="module-ehba1c">
+            <input id="module-ehba1c" #moduleEstimatedHbA1cInput type="checkbox" [checked]="overviewModules().estimatedHbA1c" />
+            Becsült HbA1c
+          </label>
+          <label class="confirm-checkbox" for="module-tir">
+            <input id="module-tir" #moduleTirInput type="checkbox" [checked]="overviewModules().tir" />
+            Cél tartományban eltöltött idő
+          </label>
+          <label class="confirm-checkbox" for="module-sleep-correlation">
+            <input id="module-sleep-correlation" #moduleSleepCorrelationInput type="checkbox" [checked]="overviewModules().sleepCorrelation" />
+            Alvás és reggeli éhgyomri mintázat
+          </label>
+          <label class="confirm-checkbox" for="module-glucose-curves">
+            <input id="module-glucose-curves" #moduleGlucoseCurvesInput type="checkbox" [checked]="overviewModules().glucoseCurves" />
+            Vércukor-görbék
+          </label>
+          <label class="confirm-checkbox" for="module-meal-pattern">
+            <input id="module-meal-pattern" #moduleMealPatternInput type="checkbox" [checked]="overviewModules().mealPattern" />
+            Napszakos mintázat
+          </label>
+          <label class="confirm-checkbox" for="module-postprandial">
+            <input id="module-postprandial" #modulePostprandialJumpInput type="checkbox" [checked]="overviewModules().postprandialJump" />
+            Étkezési ugrás
+          </label>
+          <label class="confirm-checkbox" for="module-daily-trend">
+            <input id="module-daily-trend" #moduleDailyTrendInput type="checkbox" [checked]="overviewModules().dailyTrend" />
+            Napi elmozdulás
+          </label>
+          <label class="confirm-checkbox" for="module-weekly-trend">
+            <input id="module-weekly-trend" #moduleWeeklyTrendInput type="checkbox" [checked]="overviewModules().weeklyTrend" />
+            Heti elmozdulás
+          </label>
+        </div>
+      </fieldset>
     </div>
     @if (settingsError()) {
       <p class="error" role="alert">{{ settingsError() }}</p>
     }
     <div class="dialog-actions">
-      <button type="button" (click)="saveSettings(needleWarningDaysInput.value, needleWarningAdministrationsInput.value, tirLowerBoundInput.value, tirUpperBoundInput.value, defaultMedicineDiaryDescriptionInput.value, defaultDateFilterLastDaysInput.value, defaultWakeUpTimeInput.value, defaultBedTimeInput.value)">Mentés</button>
+      <button type="button" (click)="saveSettings(needleWarningDaysInput.value, needleWarningAdministrationsInput.value, tirLowerBoundInput.value, tirUpperBoundInput.value, defaultMedicineDiaryDescriptionInput.value, defaultDateFilterLastDaysInput.value, defaultWakeUpTimeInput.value, defaultBedTimeInput.value, { warnings: moduleWarningsInput.checked, variability: moduleVariabilityInput.checked, estimatedHbA1c: moduleEstimatedHbA1cInput.checked, tir: moduleTirInput.checked, sleepCorrelation: moduleSleepCorrelationInput.checked, glucoseCurves: moduleGlucoseCurvesInput.checked, mealPattern: moduleMealPatternInput.checked, postprandialJump: modulePostprandialJumpInput.checked, dailyTrend: moduleDailyTrendInput.checked, weeklyTrend: moduleWeeklyTrendInput.checked })">Mentés</button>
     </div>
   </dialog>
   <dialog #warningsDialog class="warnings-dialog" aria-labelledby="warnings-title">
@@ -277,7 +327,7 @@
   @if (records().length) {
     <div class="data-view-shell" [class.data-view-fading]="viewFading()" [class.table-view-fading]="tableViewFading() && !showOverview()">
       @if (showOverview() && !invalidDateRange()) {
-        <app-overview-dashboard [records]="filteredRecords()" [allRecords]="records()" [dateFrom]="dateFrom()" [dateTo]="dateTo()" [tirLowerBound]="tirLowerBound()" [tirUpperBound]="tirUpperBound()" [warnings]="warnings()" />
+        <app-overview-dashboard [records]="filteredRecords()" [allRecords]="records()" [dateFrom]="dateFrom()" [dateTo]="dateTo()" [tirLowerBound]="tirLowerBound()" [tirUpperBound]="tirUpperBound()" [warnings]="warnings()" [visibleModules]="overviewModules()" />
       } @else if (filteredRecords().length) {
         <app-daily-record-table [records]="filteredRecords()" [compactView]="compactView()" [highlightDailyExtremes]="highlightDailyExtremes()" (measurementChanged)="changeMeasurement($event)" (insulinDeleted)="deleteInsulin($event)" (diaryEntryChanged)="changeDiaryEntry($event)" (medicineChanged)="changeMedicine($event)" (sleepChanged)="changeSleep($event)" (needleReplacementChanged)="changeNeedleReplacement($event)" />
       } @else if (!invalidDateRange()) {

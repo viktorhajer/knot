@@ -4,6 +4,7 @@ export interface OverviewModules {
   estimatedHbA1c: boolean;
   tir: boolean;
   sleepCorrelation: boolean;
+  topMealSpikes: boolean;
   glucoseCurves: boolean;
   mealPattern: boolean;
   postprandialJump: boolean;
@@ -17,6 +18,7 @@ export const DEFAULT_OVERVIEW_MODULES: OverviewModules = {
   estimatedHbA1c: true,
   tir: true,
   sleepCorrelation: true,
+  topMealSpikes: true,
   glucoseCurves: true,
   mealPattern: true,
   postprandialJump: true,

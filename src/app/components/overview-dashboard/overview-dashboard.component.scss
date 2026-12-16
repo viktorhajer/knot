@@ -360,6 +360,57 @@
   font-weight: 700;
 }
 
+.top-meal-spikes-list {
+  display: grid;
+  gap: 0.6rem;
+  margin-bottom: 0.7rem;
+}
+
+.top-meal-spikes-row {
+  align-items: center;
+  border: 1px solid var(--color-overview-card-border);
+  border-radius: 0.55rem;
+  display: grid;
+  gap: 0.3rem 0.6rem;
+  grid-template-columns: minmax(0, 1fr) minmax(9.5rem, max-content);
+  padding: 0.5rem 0.65rem;
+}
+
+.top-meal-spikes-date-block {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.top-meal-spikes-date {
+  color: var(--color-overview-text);
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.top-meal-spikes-food {
+  color: var(--color-overview-text);
+  font-size: 0.84rem;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.top-meal-spikes-value {
+  color: var(--color-overview-accent);
+  display: grid;
+  font-size: 0.87rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  justify-items: end;
+}
+
+.top-meal-spikes-value small {
+  color: var(--color-overview-text);
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
 .daily-trend-chart-container {
   height: 15rem;
   margin-bottom: 0.65rem;
@@ -515,5 +566,9 @@
 
   .meal-pattern-row {
     grid-template-columns: minmax(7rem, 10rem) minmax(0, 1fr) max-content;
+  }
+
+  .top-meal-spikes-row {
+    grid-template-columns: minmax(0, 1fr) minmax(8.5rem, max-content);
   }
 }

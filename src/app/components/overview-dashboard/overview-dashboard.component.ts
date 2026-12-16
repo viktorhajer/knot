@@ -2,7 +2,7 @@ import { AfterViewInit, Component, ElementRef, Input, OnChanges, OnDestroy, Simp
 import { FormsModule } from '@angular/forms';
 import { ArcElement, BarController, BarElement, CategoryScale, Chart, LineController, LineElement, LinearScale, PieController, PointElement, Tooltip } from 'chart.js';
 import { DEFAULT_TIR_LOWER_BOUND, DEFAULT_TIR_UPPER_BOUND } from '../../constant';
-import { DailyRecord, SleepQuality } from '../../models/daily-record.model';
+import { ACTIVITY_DIARY_ENTRY_TYPE, DailyRecord, SleepQuality } from '../../models/daily-record.model';
 import { MEASUREMENT_COLUMNS, measurementColumnIndex } from '../../models/measurement-columns';
 import { sleepQualityForWake, sleepQualityLabel } from '../../models/sleep-quality';
 import { ESTIMATED_HBA1C_TARGET_DAYS, estimateHbA1cFromRecentRecords } from '../estimated-hba1c/estimated-hba1c';
@@ -32,6 +32,16 @@ interface PostprandialDeltaRow {
   breakfast: number | null;
   lunch: number | null;
   dinner: number | null;
+}
+
+type PostprandialMeal = 'r' | 'e' | 'v';
+
+interface TopMealSpikeEntry {
+  id: string;
+  date: string;
+  foodLabel: string;
+  jump: number;
+  postLevel: number;
 }
 
 interface VariabilityStats {
@@ -88,6 +98,7 @@ const WEEKLY_TREND_METRICS: WeeklyTrendMetric[] = [
 const WEEKLY_TREND_WEEK_MIN = 1;
 const WEEKLY_TREND_WEEK_MAX = 10;
 const WEEKLY_TREND_WEEK_DEFAULT = 2;
+const POSTPRANDIAL_MEALS: PostprandialMeal[] = ['r', 'e', 'v'];
 
 @Component({
   selector: 'app-overview-dashboard',
@@ -133,6 +144,7 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
   protected levels: number[] = [];
   protected mealPatternPoints: MealPatternPoint[] = [];
   protected postprandialRows: PostprandialDeltaRow[] = [];
+  protected topMealSpikes: TopMealSpikeEntry[] = [];
   protected postprandialAverage: Omit<PostprandialDeltaRow, 'date'> = {
     breakfast: null,
     lunch: null,
@@ -341,6 +353,16 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
         dinner: this.postprandialDelta(record, 'v'),
       }));
 
+    this.topMealSpikes = [...this.records]
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .flatMap((record) =>
+        POSTPRANDIAL_MEALS
+          .map((meal) => this.topMealSpikeEntry(record, meal))
+          .filter((entry): entry is TopMealSpikeEntry => entry !== null),
+      )
+      .sort((a, b) => b.jump - a.jump || b.postLevel - a.postLevel || b.date.localeCompare(a.date))
+      .slice(0, 5);
+
     this.postprandialAverage = {
       breakfast: this.averageNullable(this.postprandialRows.map((row) => row.breakfast)),
       lunch: this.averageNullable(this.postprandialRows.map((row) => row.lunch)),
@@ -432,7 +454,27 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
     }
   }
 
-  private postprandialDelta(record: DailyRecord, meal: 'r' | 'e' | 'v'): number | null {
+  private topMealSpikeEntry(record: DailyRecord, meal: PostprandialMeal): TopMealSpikeEntry | null {
+    const pre = this.mealAverage(record, meal, 'AC');
+    const post = this.mealAverage(record, meal, 'PC');
+    if (pre === null || post === null) {
+      return null;
+    }
+    const postMealMinute = this.mealAverageMinute(record, meal, 'PC');
+    const jump = post - pre;
+    if (!Number.isFinite(jump) || jump <= 0) {
+      return null;
+    }
+    return {
+      id: `${record.date}-${meal}`,
+      date: record.date,
+      foodLabel: this.precedingMealDiaryDescription(record, postMealMinute),
+      jump,
+      postLevel: post,
+    };
+  }
+
+  private postprandialDelta(record: DailyRecord, meal: PostprandialMeal): number | null {
     const pre = this.mealAverage(record, meal, 'AC');
     const post = this.mealAverage(record, meal, 'PC');
     if (pre === null || post === null) {
@@ -441,7 +483,7 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
     return post - pre;
   }
 
-  private mealAverage(record: DailyRecord, meal: 'r' | 'e' | 'v', relation: 'AC' | 'PC'): number | null {
+  private mealAverage(record: DailyRecord, meal: PostprandialMeal, relation: 'AC' | 'PC'): number | null {
     const values = record.bloodGlucoseMeasurements
       .filter((measurement) =>
         measurement.meal === meal &&
@@ -453,6 +495,44 @@ export class OverviewDashboardComponent implements OnChanges, AfterViewInit, OnD
       return null;
     }
     return values.reduce((sum, value) => sum + value, 0) / values.length;
+  }
+
+  private mealAverageMinute(record: DailyRecord, meal: PostprandialMeal, relation: 'AC' | 'PC'): number | null {
+    const minutes = record.bloodGlucoseMeasurements
+      .filter((measurement) =>
+        measurement.meal === meal &&
+        measurement.mealRelation === relation,
+      )
+      .map((measurement) => this.parsedMinutesFromTime(measurement.time))
+      .filter((minute): minute is number => minute !== null);
+    if (!minutes.length) {
+      return null;
+    }
+    return minutes.reduce((sum, minute) => sum + minute, 0) / minutes.length;
+  }
+
+  private precedingMealDiaryDescription(record: DailyRecord, referenceMinute: number | null): string {
+    const mealEntries = record.diaryEntries
+      .filter((entry) => entry.type !== ACTIVITY_DIARY_ENTRY_TYPE && entry.description.trim().length > 0)
+      .map((entry) => ({
+        timeLabel: entry.time.trim(),
+        description: entry.description.trim(),
+        minute: this.parsedMinutesFromTime(entry.time),
+      }))
+      .filter((entry): entry is { timeLabel: string; description: string; minute: number } => entry.minute !== null);
+    if (!mealEntries.length || referenceMinute === null) {
+      return 'Nincs rögzítve';
+    }
+
+    const preceding = mealEntries
+      .filter((entry) => entry.minute <= referenceMinute)
+      .sort((a, b) => b.minute - a.minute)[0];
+
+    if (!preceding) {
+      return 'Nincs rögzítve';
+    }
+
+    return `${preceding.timeLabel} – ${preceding.description}`;
   }
 
   private fastingGlucose(record: DailyRecord): number | null {

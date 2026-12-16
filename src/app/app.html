@@ -258,6 +258,10 @@
             <input id="module-sleep-correlation" #moduleSleepCorrelationInput type="checkbox" [checked]="overviewModules().sleepCorrelation" />
             Alvás és reggeli éhgyomri mintázat
           </label>
+          <label class="confirm-checkbox" for="module-top-meal-spikes">
+            <input id="module-top-meal-spikes" #moduleTopMealSpikesInput type="checkbox" [checked]="overviewModules().topMealSpikes" />
+            Top 5 étkezési megdobás
+          </label>
           <label class="confirm-checkbox" for="module-glucose-curves">
             <input id="module-glucose-curves" #moduleGlucoseCurvesInput type="checkbox" [checked]="overviewModules().glucoseCurves" />
             Vércukor-görbék
@@ -285,7 +289,7 @@
       <p class="error" role="alert">{{ settingsError() }}</p>
     }
     <div class="dialog-actions">
-      <button type="button" (click)="saveSettings(needleWarningDaysInput.value, needleWarningAdministrationsInput.value, tirLowerBoundInput.value, tirUpperBoundInput.value, defaultMedicineDiaryDescriptionInput.value, defaultDateFilterLastDaysInput.value, defaultWakeUpTimeInput.value, defaultBedTimeInput.value, { warnings: moduleWarningsInput.checked, variability: moduleVariabilityInput.checked, estimatedHbA1c: moduleEstimatedHbA1cInput.checked, tir: moduleTirInput.checked, sleepCorrelation: moduleSleepCorrelationInput.checked, glucoseCurves: moduleGlucoseCurvesInput.checked, mealPattern: moduleMealPatternInput.checked, postprandialJump: modulePostprandialJumpInput.checked, dailyTrend: moduleDailyTrendInput.checked, weeklyTrend: moduleWeeklyTrendInput.checked })">Mentés</button>
+      <button type="button" (click)="saveSettings(needleWarningDaysInput.value, needleWarningAdministrationsInput.value, tirLowerBoundInput.value, tirUpperBoundInput.value, defaultMedicineDiaryDescriptionInput.value, defaultDateFilterLastDaysInput.value, defaultWakeUpTimeInput.value, defaultBedTimeInput.value, { warnings: moduleWarningsInput.checked, variability: moduleVariabilityInput.checked, estimatedHbA1c: moduleEstimatedHbA1cInput.checked, tir: moduleTirInput.checked, sleepCorrelation: moduleSleepCorrelationInput.checked, topMealSpikes: moduleTopMealSpikesInput.checked, glucoseCurves: moduleGlucoseCurvesInput.checked, mealPattern: moduleMealPatternInput.checked, postprandialJump: modulePostprandialJumpInput.checked, dailyTrend: moduleDailyTrendInput.checked, weeklyTrend: moduleWeeklyTrendInput.checked })">Mentés</button>
     </div>
   </dialog>
   <dialog #warningsDialog class="warnings-dialog" aria-labelledby="warnings-title">

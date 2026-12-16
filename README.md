@@ -105,6 +105,9 @@ ezekkel indul a **Nap rögzítése** ablak két alvás mezője, és a **Rögzít
 ablakban az alvás eseménytípus választásakor az időpont.
 Ugyanitt a **Modul beállítások** részen az Áttekintő widgetjei külön ki- és
 bekapcsolhatók; a választás szintén local storage-ba mentődik.
+Itt kapcsolható a **Top 5 étkezési megdobás** kártya is, amely a legnagyobb
+étkezés utáni emelkedéseket dátummal, időponttal, rögzített étellel és
+értékkel mutatja; ez a kártya nem kerül be a report PDF-be.
 Use **Add data** to add a glucose measurement, insulin administration, or
 meal or medicine manually. New entries are added to an existing record for the selected
 date, or create a new record. Manual meals do not specify carbohydrates. The

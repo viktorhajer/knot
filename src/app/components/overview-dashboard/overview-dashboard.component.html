@@ -128,6 +128,31 @@
       <p><strong>Miért hasznos:</strong> Késői lefekvés vagy rövidebb alvás mellett gyakrabban emelkedhet a reggeli éhgyomri érték, így a mintázatok könnyebben felismerhetők.</p>
     </article>
     }
+
+    @if (visibleModules.topMealSpikes) {
+    <article class="overview-card top-meal-spikes-widget">
+      <h2>Top 5 étkezési megdobás</h2>
+      @if (topMealSpikes.length) {
+        <div class="top-meal-spikes-list" aria-label="Legnagyobb étkezési vércukorugrások">
+          @for (entry of topMealSpikes; track entry.id) {
+            <div class="top-meal-spikes-row" [attr.title]="entry.date + ' • ' + entry.foodLabel + ' • +' + entry.jump.toFixed(1).replace('.', ',') + ' mmol/L • Étkezés után: ' + entry.postLevel.toFixed(1).replace('.', ',') + ' mmol/L'">
+              <span class="top-meal-spikes-date-block">
+                <span class="top-meal-spikes-date">{{ entry.date }}</span>
+                <span class="top-meal-spikes-food">{{ entry.foodLabel }}</span>
+              </span>
+              <span class="top-meal-spikes-value">
+                +{{ entry.jump.toFixed(1).replace('.', ',') }} mmol/L
+                <small>Étkezés után: {{ entry.postLevel.toFixed(1).replace('.', ',') }} mmol/L</small>
+              </span>
+            </div>
+          }
+        </div>
+      } @else {
+        <p role="status">A megadott dátumtartományban nincs elég adat a legnagyobb étkezési emelkedésekhez.</p>
+      }
+      <p>Az értékek étkezésenként az étkezés előtti és utáni átlag különbségét mutatják; csak a pozitív emelkedések szerepelnek.</p>
+    </article>
+    }
   </div>
 
   <div class="overview-right-column">

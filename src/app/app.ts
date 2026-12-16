@@ -655,6 +655,7 @@ export class App implements OnDestroy {
         estimatedHbA1c: typeof parsed.estimatedHbA1c === 'boolean' ? parsed.estimatedHbA1c : DEFAULT_OVERVIEW_MODULES.estimatedHbA1c,
         tir: typeof parsed.tir === 'boolean' ? parsed.tir : DEFAULT_OVERVIEW_MODULES.tir,
         sleepCorrelation: typeof parsed.sleepCorrelation === 'boolean' ? parsed.sleepCorrelation : DEFAULT_OVERVIEW_MODULES.sleepCorrelation,
+        topMealSpikes: typeof parsed.topMealSpikes === 'boolean' ? parsed.topMealSpikes : DEFAULT_OVERVIEW_MODULES.topMealSpikes,
         glucoseCurves: typeof parsed.glucoseCurves === 'boolean' ? parsed.glucoseCurves : DEFAULT_OVERVIEW_MODULES.glucoseCurves,
         mealPattern: typeof parsed.mealPattern === 'boolean' ? parsed.mealPattern : DEFAULT_OVERVIEW_MODULES.mealPattern,
         postprandialJump: typeof parsed.postprandialJump === 'boolean' ? parsed.postprandialJump : DEFAULT_OVERVIEW_MODULES.postprandialJump,
